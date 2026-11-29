@@ -678,7 +678,8 @@
       "failed": "Deine Antworten konnten nicht gespeichert werden. Bitte versuche es noch einmal.",
       "gone": "Das Kursteam hat diese Fragen geändert, nachdem du die Seite geöffnet hast. Deshalb wurde nichts gespeichert. Kopiere, was du geschrieben hast, und lade die Seite neu.",
       "tooLong": "Diese Antwort ist zu lang zum Speichern. Kürze sie auf {max} Zeichen.",
-      "profileIncomplete": "Schließe zuerst dein Profil ab, dann können deine Antworten gespeichert werden."
+      "profileIncomplete": "Schließe zuerst dein Profil ab, dann können deine Antworten gespeichert werden.",
+      "onlyYou": "Diesen Teil siehst nur du, auch wenn du deine Comp Card teilst."
     }
   },
   "gamification": {
@@ -902,8 +903,8 @@
         "practice": "Zeigt die Option, die jede lernende Person in den Praxisfragen dieses Kurses gewählt hat.",
         "scenario": "Zeigt die Entscheidungen, die jede lernende Person in den Szenarien dieses Kurses getroffen hat.",
         "quiz": "Zeigt die Ergebnisse jeder lernenden Person in den Schnellchecks dieses Kurses. Die Lernenden entscheiden, ob sie auf ihre gedruckte Karte kommen.",
-        "reflection": "Zeigt die Antworten jeder lernenden Person auf die Reflexionsfragen dieses Kurses.",
-        "rating": "Zeigt die Bewertungen jeder lernenden Person in den Selbsteinschätzungen dieses Kurses."
+        "reflection": "Zeigt die Antworten jeder lernenden Person auf die Reflexionsfragen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie.",
+        "rating": "Zeigt die Bewertungen jeder lernenden Person in den Selbsteinschätzungen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie."
       },
       "hidden": "Ausgeblendet",
       "untitled": "Abschnitt ohne Titel",

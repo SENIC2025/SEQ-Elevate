@@ -33,3 +33,19 @@ export interface CourseCard {
 export function shownSections(card: CourseCard, opts: { quiz: boolean }): CourseCardSection[] {
   return card.sections.filter((s) => (s.kind === "own" ? true : s.items.length > 0 && (opts.quiz || s.kind !== "quiz")));
 }
+
+/**
+ * The ready-made sections a facilitator never gets: the learner wrote them
+ * in the course beside "Facilitators don't read what you write here."
+ * (D93's line by every reflection), so they stay on the learner's own card
+ * and printout, whatever the learner shares (D120).
+ */
+export const LEARNER_ONLY_KINDS: readonly ReadyMadeKind[] = ["reflection", "rating"];
+
+/** A card's course part as a facilitator may read it: without the learner-only sections. */
+export function forFacilitators(cards: readonly CourseCard[]): CourseCard[] {
+  return cards
+    .map((c) => ({ ...c, sections: c.sections.filter((s) => s.kind === "own" || !LEARNER_ONLY_KINDS.includes(s.kind)) }))
+    .filter((c) => c.sections.length > 0);
+}
+

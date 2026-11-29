@@ -22,7 +22,7 @@ import { getViewer, inScope } from "@/lib/scope";
 import { canSupportLearners } from "@/lib/permissions";
 import { compCardForViewer, sharesCourseSections } from "@/lib/comp-card-visibility";
 import { courseCardsFor } from "@/lib/comp-card-courses.server";
-import type { CourseCard } from "@/lib/comp-card-courses";
+import { forFacilitators, type CourseCard } from "@/lib/comp-card-courses";
 
 const PROJECT = "seq-elevate";
 
@@ -123,7 +123,8 @@ export async function recordValidation(
  * reading the card (the panel asks for them when it opens). Only what
  * compCardForViewer lets the viewer read, and only for a card shared under
  * a wording that covers its course sections (sharesCourseSections):
- * "journal-only" for one shared earlier. Null when nothing is shared with
+ * "journal-only" for one shared earlier. Never the reflection and
+ * self-assessment answers from the course (forFacilitators). Null when nothing is shared with
  * the viewer, or it can't be read.
  */
 export async function loadSharedCourseCards(
@@ -160,7 +161,7 @@ export async function loadSharedCourseCards(
     if (!shared || !card) return null;
     if (!sharesCourseSections(card.sharingVersion)) return "journal-only";
     const loc = (["en", "de", "el"] as const).find((l) => l === locale) ?? "en";
-    return { cards: await courseCardsFor({ userId: learnerId, compCardId: card.id }, loc) };
+    return { cards: forFacilitators(await courseCardsFor({ userId: learnerId, compCardId: card.id }, loc)) };
   } catch (e) {
     console.error("[facilitator] couldn't read a shared card's course sections", e);
     return null;

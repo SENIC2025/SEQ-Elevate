@@ -678,7 +678,8 @@
       "failed": "Your answers couldn't be saved. Please try again.",
       "gone": "The course team changed these questions after you opened this page, so nothing was saved. Copy what you wrote, then reload the page.",
       "tooLong": "This answer is too long to save. Shorten it to {max} characters.",
-      "profileIncomplete": "Finish your profile first, then your answers can be saved."
+      "profileIncomplete": "Finish your profile first, then your answers can be saved.",
+      "onlyYou": "Only you see this part, also when you share your Comp Card."
     }
   },
   "gamification": {
@@ -902,8 +903,8 @@
         "practice": "Shows the option each learner chose in this course's practice questions.",
         "scenario": "Shows the choices each learner made in this course's scenarios.",
         "quiz": "Shows each learner's score in this course's quick checks. Learners choose whether it goes on their printed card.",
-        "reflection": "Shows each learner's answers to this course's reflection questions.",
-        "rating": "Shows each learner's ratings in this course's self-assessments."
+        "reflection": "Shows each learner's answers to this course's reflection questions. Only the learner sees it, on their card and printout: facilitators never do.",
+        "rating": "Shows each learner's ratings in this course's self-assessments. Only the learner sees it, on their card and printout: facilitators never do."
       },
       "hidden": "Hidden",
       "untitled": "Untitled section",

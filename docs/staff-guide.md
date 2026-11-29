@@ -192,7 +192,7 @@ Press **Open learner** on a row to see details.
   - **Currently on** shows the name the course gives that step, following the course's own order and its own lessons, and "—" when there is no lesson to name. Time per lesson lists the seven standard lessons, plus **Other lessons** for time spent in lessons a course added of its own, so the rows add up to the time on task.
 - Results as right/total: **Assessment** (quick checks), **Practice** (guided practice) and **Video** (questions inside videos).
 - **Choice in the applied scenario**: the choice they made in the course's scenario, under Activity.
-- Their **Comp Card**, if they shared it with your organisation (below). You don't see their answers to reflection questions in courses.
+- Their **Comp Card**, if they shared it with your organisation (below). You never see their answers to reflection or self-assessment questions in courses, even when a course puts them on its learners' cards.
 
 Learners are told that, whatever they choose for their Comp Card, their organisation's facilitators always see their name and email, country, progress, last activity, time per lesson, quiz and video-question results, the choices they make in exercises, and whether a guardian's permission is recorded.
 
@@ -206,6 +206,7 @@ A learner's Comp Card is private unless the learner shares it.
 - A learner under 16 who was invited with a guardian's permission can share only if their organisation recorded that the permission covers sharing.
 - SENIC's admins see no Comp Card text. A DIESIS admin sees the cards shared with DIESIS.
 - There is no mentor option any more.
+- **Course sections** (from December 2026). A course can add sections to its learners' Comp Cards: the partners' own questions, which learners answer on the card, and what learners did in the course's practice questions, scenarios and quick checks. On a shared card you see them under **From the learner's courses**. A learner who shared before course sections existed is asked whether to share them too; until they do, you see "The learner shared this card before course sections were added".
 
 ### Write a note or validate a competence
 

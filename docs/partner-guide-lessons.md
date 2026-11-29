@@ -77,6 +77,15 @@ Tick the languages a document or link is for (all three by default). Learners ge
 
 On the course page, below the title and subtitle (courses you created). One entry per paragraph, in APA 7 style, for example: "Author, A. A. (Year). *Title of the work*. Publisher. https://doi.org/…" Use italics for titles and the Link button for addresses. Write it in English first; a German or Greek list replaces it for those learners only when you write one. It goes live when you save. Learners open it from the top of the course (in a new tab) and from the completion screen; each entry is set with a hanging indent. At most 10,000 characters per language. Unsaved changes are kept if you switch language: the page asks first.
 
+## Comp Card
+
+On the course page, below the references (courses you created): what this course adds to its learners' Comp Cards, in order. Nothing is added until you save something here.
+
+- **Ready-made sections** are filled in from each learner's answers in the course: practice questions, scenarios, quick checks (learners choose whether scores go on their printed card), reflection and self-assessment. Reflection and self-assessment answers stay with the learner: facilitators never see them, because learners are told "Facilitators don't read what you write here."
+- **Your own section**: a title, an optional introduction and up to 10 questions, each a short answer, a longer answer or a scale from 1 to 5. Learners answer them on their Comp Card. Write in English first; German and Greek are optional, and learners see English where they're missing.
+- Use the arrows to reorder, the eye to hide, the bin to remove. Once a learner has answered a question, it can only be hidden, never removed, and its answer type can't change: add a new question instead.
+- At most 12 sections per course. It goes live when you save. A learner's facilitators see the course sections (never reflection or self-assessment) once the learner shares their Comp Card with them.
+
 ## Preview as learner
 
 **Preview as learner** (top of the course page) opens the course as a learner gets it: your lessons in your order, with your names and content, hidden lessons left out.

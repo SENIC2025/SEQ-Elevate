@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { shownSections, type CourseCard, type CourseCardSection } from "@/lib/comp-card-courses";
+import { LEARNER_ONLY_KINDS, shownSections, type CourseCard, type CourseCardSection } from "@/lib/comp-card-courses";
 import type { EvidenceItem, QuizEvidence } from "@/lib/comp-card-evidence";
 
 /**
@@ -16,16 +16,22 @@ export function ReadyMadeSection({
   section,
   courseLang,
   headingLevel = 3,
+  onlyYouNote = false,
 }: {
   section: Extract<CourseCardSection, { items: unknown[] }>;
   courseLang?: string;
   headingLevel?: 3 | 4;
+  /** The learner's own card: say that only they see a learner-only section (D120). */
+  onlyYouNote?: boolean;
 }) {
   const t = useTranslations("compCard.courses");
   const Heading = headingLevel === 3 ? "h3" : "h4";
   return (
     <div>
       <Heading className="text-sm font-semibold">{t(`kind.${section.kind}`)}</Heading>
+      {onlyYouNote && LEARNER_ONLY_KINDS.includes(section.kind) ? (
+        <p className="text-xs text-[var(--muted-foreground)]">{t("onlyYou")}</p>
+      ) : null}
       <ul className="mt-1.5 space-y-2">
         {section.kind === "quiz"
           ? (section.items as QuizEvidence[]).map((item, i) => (

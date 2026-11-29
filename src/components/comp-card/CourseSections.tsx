@@ -175,7 +175,7 @@ function CourseBlock({
         {course.title}
       </h3>
       {sections.map((s) =>
-        s.kind === "own" ? null : <ReadyMadeSection key={s.id} section={s} courseLang={courseLang} headingLevel={4} />
+        s.kind === "own" ? null : <ReadyMadeSection key={s.id} section={s} courseLang={courseLang} headingLevel={4} onlyYouNote />
       )}
       {own.map((s) => (
         <fieldset key={s.id} className="space-y-3">
