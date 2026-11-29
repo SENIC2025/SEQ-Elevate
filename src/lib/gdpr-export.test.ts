@@ -65,6 +65,7 @@ const card = (over: Record<string, unknown> = {}) => ({
   sharingVersion: "2026-11-20",
   updatedAt: day(11),
   entries: [],
+  answers: [],
   ...over,
 });
 
@@ -377,6 +378,40 @@ describe("collectUserData: what each value is", () => {
     };
     expect([...moves.where.entityId.in].sort()).toEqual(["pp-moved", "pp-stayed"]);
     MOVES = [];
+  });
+
+  it("gives the answers to courses' own Comp Card questions, with each question as the course asks it (D120)", async () => {
+    const content = {
+      v: 1,
+      sections: [
+        {
+          id: "c-aaaaaaaa",
+          kind: "own",
+          title: { en: "Self-assessment" },
+          questions: [
+            { id: "q-11111111", type: "scale", text: { en: "How confident are you?", de: "Wie sicher?" } },
+            { id: "q-22222222", type: "long", text: { de: "Nur Deutsch" } },
+          ],
+        },
+      ],
+    };
+    const course = { slug: "listening", compCardSections: { content } };
+    reset({
+      compCards: [
+        card({
+          answers: [
+            { course, sectionId: "c-aaaaaaaa", questionId: "q-11111111", text: "", scale: 4, updatedAt: day(12) },
+            { course, sectionId: "c-aaaaaaaa", questionId: "q-22222222", text: "Meine Antwort", scale: null, updatedAt: day(13) },
+            { course: { slug: "gone", compCardSections: null }, sectionId: "c-bbbbbbbb", questionId: "q-33333333", text: "Kept", scale: null, updatedAt: day(14) },
+          ],
+        }),
+      ],
+    });
+    expect((await collectUserData("u1"))?.compCards[0].courseAnswers).toEqual([
+      { course: "listening", question: "How confident are you?", answer: 4, updatedAt: day(12).toISOString() },
+      { course: "listening", question: "Nur Deutsch", answer: "Meine Antwort", updatedAt: day(13).toISOString() },
+      { course: "gone", question: null, answer: "Kept", updatedAt: day(14).toISOString() },
+    ]);
   });
 
   it("gives a shared card's wording version: what the learner shared under", async () => {

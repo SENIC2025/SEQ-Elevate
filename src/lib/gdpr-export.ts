@@ -21,8 +21,16 @@ import "server-only";
  * such: the person's organisation is the profile's (D72).
  */
 
+import { parseCourseCompCard, textIn } from "@/lib/comp-card-sections";
 import { prisma } from "@/lib/prisma";
 import { effectiveSharing } from "@/lib/comp-card-visibility";
+
+/** D120: a course's own Comp Card question as the course asks it, for the export; null once it can't be found. */
+function questionText(content: unknown, sectionId: string, questionId: string): string | null {
+  const section = parseCourseCompCard(content).sections.find((s) => s.id === sectionId);
+  const question = section?.kind === "own" ? section.questions.find((q) => q.id === questionId) : undefined;
+  return question ? textIn(question.text, "en").text || null : null;
+}
 
 const PROJECT = "seq-elevate";
 
@@ -71,7 +79,17 @@ export async function collectUserData(userId: string) {
       },
       enrollments: { include: { course: true } },
       compCards: {
-        include: { project: true, entries: true, sharedWithOrganisation: { select: { name: true } } },
+        include: {
+          project: true,
+          entries: true,
+          sharedWithOrganisation: { select: { name: true } },
+          // D120: the answers to courses' own Comp Card questions, with the
+          // question as the course asks it (English, else the first written).
+          answers: {
+            include: { course: { select: { slug: true, compCardSections: { select: { content: true } } } } },
+            orderBy: { createdAt: "asc" },
+          },
+        },
       },
       badges: { include: { badge: true } },
       missionProgress: { include: { mission: true } },
@@ -219,6 +237,12 @@ export async function collectUserData(userId: string) {
           scenarioRoot: en.scenarioRoot,
           scenarioFollowup: en.scenarioFollowup,
           createdAt: en.createdAt.toISOString(),
+        })),
+        courseAnswers: c.answers.map((a) => ({
+          course: a.course.slug,
+          question: questionText(a.course.compCardSections?.content, a.sectionId, a.questionId),
+          answer: a.scale ?? a.text,
+          updatedAt: a.updatedAt.toISOString(),
         })),
       };
     }),
