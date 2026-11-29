@@ -459,6 +459,8 @@ model Course {
   missions    Mission[]
   compCardEntries CompCardEntry[]
   bibliography CourseBibliography? // Release 4 (D109): a relation only, no column on Course
+  compCardSections CourseCompCard? // D120: a relation only, no column on Course
+  compCardAnswers  CompCardAnswer[]
 
   @@unique([projectId, slug])
   @@index([projectId])
@@ -531,6 +533,7 @@ model CompCard {
   project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   sharedWithOrganisation Organisation? @relation(fields: [sharedWithOrganisationId], references: [id], onDelete: SetNull)
   entries     CompCardEntry[]
+  answers     CompCardAnswer[] // D120
   observations Observation[]
   validations  Validation[]
 
@@ -724,4 +727,36 @@ model CourseBibliography {
   updatedAt DateTime @updatedAt
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+// D120: the Comp Card sections a created course gives its learners, one row
+// per course: { v: 1, sections: [...] } (src/lib/comp-card-sections.ts). No
+// row = nothing on its learners' cards.
+model CourseCompCard {
+  courseId  String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+// D120: a learner's answer to a question of a course's own Comp Card
+// section: a text (short or longer answer, at most 2,000 characters) or a
+// value 1-5 (scale). Goes with the card (and so the account) and the course.
+model CompCardAnswer {
+  id         String   @id @default(cuid())
+  compCardId String
+  courseId   String
+  sectionId  String // "c-" + 8 characters
+  questionId String // "q-" + 8 characters
+  text       String   @default("")
+  scale      Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  compCard CompCard @relation(fields: [compCardId], references: [id], onDelete: Cascade)
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([compCardId, courseId, sectionId, questionId])
+  @@index([courseId, sectionId])
 }

@@ -79,10 +79,11 @@ describe("the Release 4 migration", () => {
   const s = statements(normalised(read(FILE)));
   const index = (start: string) => s.findIndex((x) => x.startsWith(start));
 
-  it("sorts after every other migration, Release 3's included", () => {
+  it("sorts after every other migration, Release 3's included, and before D120's", () => {
     const dirs = readdirSync(`${root}${MIGRATIONS}`).filter((d) => /^\d{14}_/.test(d)).sort();
-    expect(dirs.at(-1)).toBe(R4);
-    expect(dirs.slice(-5, -1)).toEqual([
+    expect(dirs.at(-2)).toBe(R4);
+    expect(dirs.at(-1)).toBe("20261201090000_d120_comp_card_sections");
+    expect(dirs.slice(-6, -2)).toEqual([
       "20261120090000_r3_role_partner_admin",
       "20261120090100_r3_people_privacy_content",
       "20261120090200_r3_course_project_columns",
