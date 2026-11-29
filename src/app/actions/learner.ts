@@ -60,6 +60,7 @@ import {
   type MergeResult,
 } from "@/lib/learner-progress/merge-server";
 import { parseProgressPatch, readIds, readResponses, type ParsedPatch } from "@/lib/learner-progress/parse";
+import { answerKey, parseCardAnswers, parseCourseCompCard } from "@/lib/comp-card-sections";
 import { Prisma, type StageKey } from "@prisma/client";
 
 // SaveProgressResult is imported from @/lib/learner-progress/contract, and
@@ -106,6 +107,12 @@ export type SaveCompCardResult =
   | { ok: false; error: "other-account" | "profile-incomplete" };
 
 /** What a change of the Comp Card's sharing answers (spec 4.3). */
+export type SaveCourseCardAnswersResult =
+  | { ok: true }
+  | { ok: false; error: "other-account" | "profile-incomplete" | "bad-input" | "not-found" }
+  /** `key`: the answer refused ("" when the course has no sections any more). */
+  | { ok: false; error: "gone" | "too-long"; key: string };
+
 export type SetSharingResult =
   | { ok: true; sharing: Sharing; sharedAt: string | null; organisationName: string | null }
   | {
@@ -719,6 +726,83 @@ export async function setCompCardSharing(choice: Sharing, forUser: string): Prom
     sharedAt: sharedAt?.toISOString() ?? null,
     organisationName: choice === "facilitators" ? (profile?.organisation?.name ?? null) : null,
   };
+}
+
+/**
+ * D120: save the current user's answers to one course's own Comp Card
+ * questions; they must be `forUser` (isLearner). Only the answers that
+ * changed: `{ "c-…/q-…": text | 1–5 | null }` (parseCardAnswers: a blank
+ * text or null clears an answer, and its row goes).
+ *
+ * - Only for a created course the learner has started, whose sections
+ *   are saved; only a question the learner gets now ("gone" otherwise:
+ *   hidden or removed since the page loaded, so nothing is written);
+ * - a text over 2,000 characters is refused only when it grows (D80);
+ * - nothing before the profile step is done (D79);
+ * - the course's sections row is taken FOR SHARE, so an editor's save
+ *   (saveCourseCompCard) waits for this one and counts its answers, or
+ *   this one reads what the editor saved;
+ * - the card is made if there is none ("Only me", the schema's default);
+ * - answered, never thrown, when refused.
+ */
+export async function saveCourseCardAnswers(
+  slug: string,
+  input: unknown,
+  forUser: string
+): Promise<SaveCourseCardAnswersResult> {
+  const user = await requireLearner();
+  if (!isLearner(user, forUser)) return { ok: false, error: "other-account" };
+  if (typeof slug !== "string" || !SLUG.test(slug)) return { ok: false, error: "bad-input" };
+  if (!isProfileComplete(user, await ownProfile(user.id), profileRules())) return { ok: false, error: "profile-incomplete" };
+  const course = await prisma.course.findUnique({
+    where: { projectId_slug: { projectId: PROJECT, slug } },
+    select: { id: true },
+  });
+  if (!course) return { ok: false, error: "not-found" };
+  const started = await prisma.courseEnrollment.findUnique({
+    where: { userId_courseId: { userId: user.id, courseId: course.id } },
+    select: { id: true },
+  });
+  if (!started) return { ok: false, error: "not-found" };
+
+  return prisma.$transaction(async (tx): Promise<SaveCourseCardAnswersResult> => {
+    const held = await tx.$queryRaw<{ content: unknown }[]>`SELECT content FROM "CourseCompCard" WHERE "courseId" = ${course.id} FOR SHARE`;
+    if (!held.length) return { ok: false, error: "gone", key: "" };
+    const card = await tx.compCard.upsert({
+      where: { userId_projectId: { userId: user.id, projectId: PROJECT } },
+      create: { userId: user.id, projectId: PROJECT },
+      update: {},
+      select: { id: true },
+    });
+    const rows = await tx.compCardAnswer.findMany({
+      where: { compCardId: card.id, courseId: course.id },
+      select: { sectionId: true, questionId: true, text: true, scale: true },
+    });
+    const stored = new Map(rows.map((r) => [answerKey(r.sectionId, r.questionId), { text: r.text, scale: r.scale }]));
+    const parsed = parseCardAnswers(input, parseCourseCompCard(held[0].content), stored);
+    if (!parsed.ok) return parsed;
+    for (const w of parsed.writes) {
+      if (w.clear) {
+        await tx.compCardAnswer.deleteMany({
+          where: { compCardId: card.id, courseId: course.id, sectionId: w.sectionId, questionId: w.questionId },
+        });
+      } else {
+        await tx.compCardAnswer.upsert({
+          where: {
+            compCardId_courseId_sectionId_questionId: {
+              compCardId: card.id,
+              courseId: course.id,
+              sectionId: w.sectionId,
+              questionId: w.questionId,
+            },
+          },
+          create: { compCardId: card.id, courseId: course.id, sectionId: w.sectionId, questionId: w.questionId, text: w.text, scale: w.scale },
+          update: { text: w.text, scale: w.scale },
+        });
+      }
+    }
+    return { ok: true };
+  });
 }
 
 /**

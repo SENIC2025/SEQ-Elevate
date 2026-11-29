@@ -9,6 +9,7 @@ import { rows as e } from "./e";
 import { rows as f } from "./f";
 import { rows as r4 } from "./r4";
 import { rows as r4r } from "./r4r";
+import { rows as d120 } from "./d120";
 import { rowKey, type Row } from "./kit";
 
 /**
@@ -20,7 +21,7 @@ import { rowKey, type Row } from "./kit";
 
 export * from "./kit";
 
-export type Stream = "foundation" | "a" | "b" | "d" | "e" | "f" | "r4" | "r4r";
+export type Stream = "foundation" | "a" | "b" | "d" | "e" | "f" | "r4" | "r4r" | "d120";
 
 /** Every row, with the stream whose file holds it. */
 export const TABLE: readonly (Row & { stream: Stream })[] = (
@@ -37,6 +38,9 @@ export const TABLE: readonly (Row & { stream: Stream })[] = (
     // Release 4's references (spec 10.5): their actions are in the sources,
     // so the table covers them now.
     ["r4r", r4r],
+    // D120's Comp Card sections: the course's sections, a learner's answers
+    // and a shared card's course sections.
+    ["d120", d120],
   ] as const
 ).flatMap(([stream, rows]) => rows.map((row) => ({ ...row, stream })));
 

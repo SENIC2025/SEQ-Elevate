@@ -19,6 +19,10 @@ import {
 } from "@/lib/facilitator-access";
 import { prisma } from "@/lib/prisma";
 import { getViewer, inScope } from "@/lib/scope";
+import { canSupportLearners } from "@/lib/permissions";
+import { compCardForViewer, sharesCourseSections } from "@/lib/comp-card-visibility";
+import { courseCardsFor } from "@/lib/comp-card-courses.server";
+import type { CourseCard } from "@/lib/comp-card-courses";
 
 const PROJECT = "seq-elevate";
 
@@ -113,3 +117,53 @@ export async function recordValidation(
   });
   return { ok: true };
 }
+
+/**
+ * D120: the course sections of a learner's Comp Card, for a facilitator
+ * reading the card (the panel asks for them when it opens). Only what
+ * compCardForViewer lets the viewer read, and only for a card shared under
+ * a wording that covers its course sections (sharesCourseSections):
+ * "journal-only" for one shared earlier. Null when nothing is shared with
+ * the viewer, or it can't be read.
+ */
+export async function loadSharedCourseCards(
+  learnerId: string,
+  locale: string
+): Promise<{ cards: CourseCard[] } | "journal-only" | null> {
+  if (typeof learnerId !== "string" || !learnerId) return null;
+  try {
+    const viewer = await getViewer();
+    if (viewer.scope.kind === "none" || !canSupportLearners(viewer.roles)) return null;
+    if (!(await inScope(viewer.scope, learnerId))) return null;
+    const [card, profile] = await Promise.all([
+      prisma.compCard.findUnique({
+        where: { userId_projectId: { userId: learnerId, projectId: PROJECT } },
+        select: {
+          id: true,
+          wentWell: true,
+          difficult: true,
+          improve: true,
+          behaviour: true,
+          confidence: true,
+          privacy: true,
+          sharedAt: true,
+          sharedWithOrganisationId: true,
+          sharingVersion: true,
+        },
+      }),
+      prisma.projectProfile.findUnique({
+        where: { userId_projectId: { userId: learnerId, projectId: PROJECT } },
+        select: { organisationId: true },
+      }),
+    ]);
+    const shared = compCardForViewer(card, profile?.organisationId ?? null, { scope: viewer.scope, roles: viewer.roles }, new Set());
+    if (!shared || !card) return null;
+    if (!sharesCourseSections(card.sharingVersion)) return "journal-only";
+    const loc = (["en", "de", "el"] as const).find((l) => l === locale) ?? "en";
+    return { cards: await courseCardsFor({ userId: learnerId, compCardId: card.id }, loc) };
+  } catch (e) {
+    console.error("[facilitator] couldn't read a shared card's course sections", e);
+    return null;
+  }
+}
+

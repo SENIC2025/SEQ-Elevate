@@ -28,7 +28,19 @@ export const COMP_CARD_TEXT_MAX = 2000;
 export const COMP_CARD_BLANK_CONFIDENCE = 3;
 
 /** The version of the sharing wording (compCard.sharing.*); bumped when it changes. */
-export const SHARING_TEXT_VERSION = "2026-11-20";
+export const SHARING_TEXT_VERSION = "2026-12-01";
+
+/**
+ * D120: the first sharing wording that says the card includes the answers
+ * in its course sections. A card shared under an earlier one shows its
+ * facilitators the journal only, until the learner shares again.
+ */
+export const COURSE_SECTIONS_SHARING_VERSION = "2026-12-01";
+
+/** Was the card shared under a wording that covers its course sections? (Dates as YYYY-MM-DD compare as text.) */
+export function sharesCourseSections(version: string | null | undefined): boolean {
+  return typeof version === "string" && /^\d{4}-\d{2}-\d{2}$/.test(version) && version >= COURSE_SECTIONS_SHARING_VERSION;
+}
 
 export type Sharing = "onlyMe" | "facilitators";
 export type CompCardField = "wentWell" | "difficult" | "improve" | "behaviour";

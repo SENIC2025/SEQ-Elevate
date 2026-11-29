@@ -215,9 +215,9 @@ describe("the Release 3 migrations", () => {
   const index = (start: string, from = 0) => b.findIndex((s, i) => i >= from && s.startsWith(start));
 
   it("sort after every earlier migration", () => {
-    // A later release's migrations (named _r4_ onward) sort after these.
+    // Later migrations (a release's, named _r4_ onward, or a decision's, _d<n>_) sort after these.
     const dirs = readdirSync(`${root}${MIGRATIONS}`)
-      .filter((d) => /^\d{14}_/.test(d) && !/^\d{14}_r(?:[4-9]|\d{2,})_/.test(d))
+      .filter((d) => /^\d{14}_/.test(d) && !/^\d{14}_(?:r(?:[4-9]|\d{2,})|d\d+)_/.test(d))
       .sort();
     expect(dirs.slice(-4)).toEqual([
       "20261120090000_r3_role_partner_admin",

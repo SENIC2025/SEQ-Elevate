@@ -101,8 +101,8 @@ const WRITES = new Set([
 ]);
 const CREATES = new Set(["create", "createMany", "createManyAndReturn"]);
 const LEARNER_MODELS = new Set([
-  "membership", "courseEnrollment", "compCard", "compCardEntry", "observation", "validation", "userBadge",
-  "missionProgress", "session", "user", "projectProfile", "staffHistory",
+  "membership", "courseEnrollment", "compCard", "compCardEntry", "compCardAnswer", "observation", "validation",
+  "userBadge", "missionProgress", "session", "user", "projectProfile", "staffHistory",
 ]);
 /*
  * The spec's list (3.6), plus the schema's other relations that lead to a
@@ -112,7 +112,7 @@ const LEARNER_MODELS = new Set([
  * validator and actor.
  */
 const LEARNER_RELATIONS = new Set([
-  "memberships", "enrollments", "compCards", "compCardEntries", "profiles", "sharedCompCards",
+  "memberships", "enrollments", "compCards", "compCardEntries", "compCardAnswers", "answers", "profiles", "sharedCompCards",
   "staffHistory", "observedNotes", "validatedNotes", "observations", "validations", "unlockedBy", "badges",
   "sessions", "auditLogs", "user", "auditEvents", "missionProgress", "progress", "entries", "observed",
   "validated", "observer", "validator", "actor", "accounts",
@@ -135,7 +135,7 @@ const SESSION_IMPORTS: Readonly<Record<string, readonly string[]>> = {
 };
 /** Tables of people's data, for raw SQL in own-data functions. */
 const LEARNER_TABLES =
-  /"(User|Membership|CourseEnrollment|CompCard|CompCardEntry|Observation|Validation|UserBadge|MissionProgress|Session|ProjectProfile|StaffHistory|AuditLog)"/;
+  /"(User|Membership|CourseEnrollment|CompCard|CompCardEntry|CompCardAnswer|Observation|Validation|UserBadge|MissionProgress|Session|ProjectProfile|StaffHistory|AuditLog)"/;
 
 const SCHEMA = readFileSync(`${ROOT}prisma/schema.prisma`, "utf8");
 const MODEL_NAMES = [...SCHEMA.matchAll(/^model (\w+) \{/gm)].map((m) => m[1]);
@@ -160,7 +160,7 @@ const RELATIONS = new Set(
  * relation reaches other people.
  */
 const OWN_RELATIONS = new Set([
-  "user", "memberships", "enrollments", "compCards", "entries", "profiles", "badges", "sessions", "accounts",
+  "user", "memberships", "enrollments", "compCards", "entries", "answers", "profiles", "badges", "sessions", "accounts",
   "missionProgress", "staffHistory", "auditEvents", "actor",
 ]);
 /**
@@ -987,7 +987,9 @@ function ownDataProblem(hit: Hit, facts: FileFacts, depth = 0): Problem {
   const keys = keysInFilter(keyed, personKeys);
   if (keys.unfollowed) return { why: "keyed by something the test can't follow" };
   if (!keys.length) {
-    const ids = keysInFilter(keyed, new Set(["id"]));
+    // A Comp Card answer has no person of its own: it is its card's (D120),
+    // so it is keyed by the id of the person's own card.
+    const ids = keysInFilter(keyed, new Set(["id", ...(hit.model === "compCardAnswer" ? ["compCardId"] : [])]));
     const ownRow = hit.model !== "user" && ids.length > 0 && ids.every((k) => k.under === null && facts.isOwnRowId(k.value, depth));
     if (!ownRow) return { why: "not keyed to a person" };
   }
@@ -1065,6 +1067,7 @@ const ALLOW: AllowList = {
   "src/app/actions/facilitator.ts#requireStaffFor": staff("who a note or validation may be about (SP6, SP7)"),
   "src/app/actions/facilitator.ts#saveObservation": staff("a facilitator's note (SP6)"),
   "src/app/actions/facilitator.ts#recordValidation": staff("a facilitator's validation (SP7)"),
+  "src/app/actions/facilitator.ts#loadSharedCourseCards": staff("the course sections of a Comp Card shared with the viewer: inScope, then compCardForViewer (D120)"),
   "src/app/actions/admin-data.ts#personOf": staff("the person a data tool acts on, for an ADMIN with project scope (SP31)"),
   "src/app/actions/admin-data.ts#findPeople": staff("/admin/data: anyone by address, for an ADMIN with project scope (SP31)"),
   "src/app/actions/admin-data.ts#markTestAccount": staff("/admin/data: the test-account mark, for an ADMIN with project scope (SP31, D85)"),
@@ -1086,6 +1089,7 @@ const ALLOW: AllowList = {
   "src/app/actions/learner.ts#awardBadgeAction": own("the learner's own badge (SP37)"),
   "src/app/actions/learner.ts#ownProfile": own("the learner's own profile: whether the profile step is done, their organisation and the guardian rule (D79, D80)"),
   "src/app/actions/learner.ts#setCompCardSharing": own("who sees the learner's own Comp Card (SP34, D80)"),
+  "src/app/actions/learner.ts#saveCourseCardAnswers": own("the learner's own answers to a course's Comp Card questions (D120)"),
   "src/app/api/progress/beacon/route.ts#POST": own("a course or Comp Card save sent as the page goes: whether the signed-in learner's own profile step is done (D37, D79)"),
   "src/app/actions/profile.ts#completeProfile": own("the profile step: the person's own profile, name and learner membership (SP34, D78)"),
   "src/app/[locale]/welcome/page.tsx#readStep": own("the profile step's page: the person's own profile (spec 5.4)"),
@@ -1108,6 +1112,8 @@ const ALLOW: AllowList = {
   "src/lib/scope.ts#inScope": system("the scope module's own count (peopleInScope)"),
   "src/lib/person-organisation.ts#setPersonOrganisation": system("the one writer of a person's organisation (D101); called only by guarded actions and the profile step"),
   "src/lib/person-organisation.ts#releaseIfCountryElsewhere": system("the profile step's organisation rule for someone who becomes a learner after it (spec 5.4 (c)); writes through setPersonOrganisation; called by setMemberRoles and addMember after their scope checks, and by ensureLearnerMembership and completeProfile for the signed-in person"),
+  "src/lib/comp-card-courses.server.ts#courseCardsFor": system("a learner's Comp Card course sections (D120): called only by the learner's own Comp Card page with the session's own id, and by loadSharedCourseCards after inScope and compCardForViewer"),
+  "src/app/actions/course-comp-card.ts#answeredOf": system("which questions of a course learners have answered, by section and question id only, never people or their text (D120): called only by the editor's load and save (canEditContent)"),
   "src/lib/gdpr-export.ts#collectUserData": system("a person's data export: the session's own id (/api/me/export, SP27)"),
   "src/lib/account-data.ts#lockUser": system("locks the user row an erasure or reset is about, inside its transaction (D86)"),
   "src/lib/account-data.ts#eraseAccount": system("erasure: called only by deleteMyAccount (the session's own account, SP28) and by ADMIN-only paths (eraseAccountByAdmin, the clean-up run, SP31)"),
@@ -1885,6 +1891,33 @@ describe("the scope guard refuses (FD-U15 meta-test)", { timeout: 60_000 }, () =
          return prisma.compCard.findUnique({ where: { userId_projectId: { userId: user.id, projectId: PROJECT } } });
        }`,
       { ...ALLOW, [`${file}#ownCompCard`]: own("a test entry") }
+    );
+    expect(failures).toEqual([]);
+  });
+
+  it("a Comp Card answer keyed to a card id from its arguments, even on the list (D120)", () => {
+    const file = "src/app/actions/learner.ts";
+    const failures = failuresWith(
+      file,
+      `export async function peekAnswers(cardId: string) {
+         await requireLearner();
+         return prisma.compCardAnswer.findMany({ where: { compCardId: cardId } });
+       }`,
+      { ...ALLOW, [`${file}#peekAnswers`]: own("a test entry") }
+    );
+    expect(failures).toEqual(["src/app/actions/learner.ts#peekAnswers: compCardAnswer.findMany — not keyed to a person"]);
+  });
+
+  it("and answers keyed to the learner's own card pass (D120)", () => {
+    const file = "src/app/actions/learner.ts";
+    const failures = failuresWith(
+      file,
+      `export async function ownAnswers() {
+         const user = await requireLearner();
+         const card = await prisma.compCard.findUnique({ where: { userId_projectId: { userId: user.id, projectId: PROJECT } } });
+         return prisma.compCardAnswer.findMany({ where: { compCardId: card.id } });
+       }`,
+      { ...ALLOW, [`${file}#ownAnswers`]: own("a test entry") }
     );
     expect(failures).toEqual([]);
   });
