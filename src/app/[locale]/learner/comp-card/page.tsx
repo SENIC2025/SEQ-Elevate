@@ -4,7 +4,9 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { getCompCardTemplate } from "@/lib/cms";
 import type { Locale } from "@/lib/cms/types";
 import { prisma } from "@/lib/prisma";
-import { effectiveSharing } from "@/lib/comp-card-visibility";
+import { effectiveSharing, sharesCourseSections } from "@/lib/comp-card-visibility";
+import { courseCardsFor } from "@/lib/comp-card-courses.server";
+import type { CourseCard } from "@/lib/comp-card-courses";
 
 // The Comp Card wording is editable in the CMS, so resolve it per request.
 export const dynamic = "force-dynamic";
@@ -19,9 +21,9 @@ const PROJECT = "seq-elevate";
  * whether the card is shared now, so the page says so before the learner's
  * data has loaded into the store (and if it never does).
  */
-async function sharingContext(): Promise<SharingContext> {
+async function sharingContext(): Promise<{ sharing: SharingContext; learner: { userId: string; compCardId: string | null } | null }> {
   const user = await getCurrentUser();
-  if (!user) return { signedIn: false, organisationName: null, blocked: null };
+  if (!user) return { sharing: { signedIn: false, organisationName: null, blocked: null }, learner: null };
   const where = { userId_projectId: { userId: user.id, projectId: PROJECT } };
   // Unreadable: "Only me", fixed, for now, and no choice shown as made
   // until the store has the card (which still loads).
@@ -38,7 +40,10 @@ async function sharingContext(): Promise<SharingContext> {
       })
       .catch(() => undefined),
     prisma.compCard
-      .findUnique({ where, select: { privacy: true, sharedAt: true, sharedWithOrganisationId: true } })
+      .findUnique({
+        where,
+        select: { id: true, privacy: true, sharedAt: true, sharedWithOrganisationId: true, sharingVersion: true },
+      })
       .catch(() => undefined),
   ]);
   const organisationName = profile?.organisation?.name ?? null;
@@ -52,7 +57,30 @@ async function sharingContext(): Promise<SharingContext> {
     profile === undefined || card === undefined
       ? null
       : { sharing, sharedAt: sharing === "facilitators" ? (card?.sharedAt?.toISOString() ?? null) : null };
-  return { signedIn: true, organisationName, blocked, saved };
+  return {
+    sharing: {
+      signedIn: true,
+      organisationName,
+      blocked,
+      saved,
+      sharedBeforeCourseSections: sharing === "facilitators" && !sharesCourseSections(card?.sharingVersion),
+    },
+    learner: { userId: user.id, compCardId: card?.id ?? null },
+  };
+}
+
+/**
+ * D120: the course part of the signed-in learner's card. A failure shows
+ * the card without it (logged), rather than no card at all.
+ */
+async function courseCards(learner: { userId: string; compCardId: string | null } | null, locale: Locale): Promise<CourseCard[]> {
+  if (!learner) return [];
+  try {
+    return await courseCardsFor(learner, locale);
+  } catch (error) {
+    console.error("[comp-card] the course sections couldn't be read", error);
+    return [];
+  }
 }
 
 export default async function Page({
@@ -63,6 +91,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const loc = (["en", "de", "el"].includes(locale) ? locale : "en") as Locale;
-  const [template, sharing] = await Promise.all([getCompCardTemplate("seq-elevate", loc), sharingContext()]);
-  return <CompCard template={template} sharing={sharing} />;
+  const [template, { sharing, learner }] = await Promise.all([getCompCardTemplate("seq-elevate", loc), sharingContext()]);
+  const courses = await courseCards(learner, loc);
+  return <CompCard template={template} sharing={sharing} courses={courses} forUser={learner?.userId} />;
 }

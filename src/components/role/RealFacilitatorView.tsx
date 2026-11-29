@@ -9,7 +9,9 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import type { FacilitatorLearner } from "@/lib/server-queries";
 import type { CompCardField } from "@/lib/comp-card-visibility";
-import { saveObservation, recordValidation } from "@/app/actions/facilitator";
+import { saveObservation, recordValidation, loadSharedCourseCards } from "@/app/actions/facilitator";
+import type { CourseCard } from "@/lib/comp-card-courses";
+import { CourseSectionsView } from "@/components/comp-card/CourseSectionsView";
 import {
   NOTHING_SAVED,
   saveFacilitatorEntry,
@@ -222,7 +224,7 @@ export function RealFacilitatorView({
 
             <h3 className="text-sm font-semibold mb-3">{tCard("title")}</h3>
 
-            <CompCardPanel card={selected.compCard} />
+            <CompCardPanel card={selected.compCard} learnerId={selected.id} />
 
             {/* Observation */}
             <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-4">
@@ -553,7 +555,7 @@ export function SkillAreaHint({ learner }: { learner: FacilitatorLearner }) {
   );
 }
 
-export function CompCardPanel({ card }: { card: FacilitatorLearner["compCard"] }) {
+export function CompCardPanel({ card, learnerId }: { card: FacilitatorLearner["compCard"]; learnerId?: string }) {
   const t = useTranslations("facilitator");
   const tCard = useTranslations("compCard");
   if (!card) {
@@ -561,11 +563,11 @@ export function CompCardPanel({ card }: { card: FacilitatorLearner["compCard"] }
   }
   const fields = CARD_FIELDS.filter(([field]) => card.fields[field]);
   // Shared, and counted as shared, with nothing on it yet: said in words.
-  if (!fields.length && !card.confidence) {
-    return <p className="text-sm text-[var(--muted-foreground)]">{t("sharedEmpty")}</p>;
-  }
+  const journal =
+    !fields.length && !card.confidence ? <p className="text-sm text-[var(--muted-foreground)]">{t("sharedEmpty")}</p> : null;
   return (
     <div className="space-y-3">
+      {journal}
       {fields.map(([field, label]) => (
         <Row key={field} label={tCard(label)}>
           {card.fields[field]}
@@ -576,6 +578,44 @@ export function CompCardPanel({ card }: { card: FacilitatorLearner["compCard"] }
           {`${card.confidence}/5 — ${tCard(`confidenceLabels.${card.confidence}`)}`}
         </Row>
       ) : null}
+      {learnerId ? <SharedCourseSections key={learnerId} learnerId={learnerId} /> : null}
+    </div>
+  );
+}
+
+/**
+ * D120: the course sections of the shared card, asked for when the panel
+ * opens (loadSharedCourseCards: only what is shared with the viewer). Quiz
+ * scores included: facilitators see quiz results whatever the learner
+ * chooses (the sharing text's "always" list).
+ */
+function SharedCourseSections({ learnerId }: { learnerId: string }) {
+  const t = useTranslations("facilitator.courseSections");
+  const locale = useLocale();
+  const [state, setState] = useState<
+    { kind: "loading" } | { kind: "failed" } | { kind: "journal-only" } | { kind: "cards"; cards: CourseCard[] }
+  >({ kind: "loading" });
+  useEffect(() => {
+    let live = true;
+    loadSharedCourseCards(learnerId, locale)
+      .then((r) => {
+        if (!live) return;
+        setState(r === null ? { kind: "failed" } : r === "journal-only" ? { kind: "journal-only" } : { kind: "cards", cards: r.cards });
+      })
+      .catch(() => live && setState({ kind: "failed" }));
+    return () => {
+      live = false;
+    };
+  }, [learnerId, locale]);
+
+  if (state.kind === "loading") return <p className="text-sm text-[var(--muted-foreground)]">{t("loading")}</p>;
+  if (state.kind === "failed") return <p className="text-sm text-[var(--muted-foreground)]">{t("failed")}</p>;
+  if (state.kind === "journal-only") return <p className="text-sm text-[var(--muted-foreground)]">{t("journalOnly")}</p>;
+  if (!state.cards.length) return null;
+  return (
+    <div className="pt-2 border-t border-[var(--border)]">
+      <h3 className="text-sm font-semibold mb-2">{t("heading")}</h3>
+      <CourseSectionsView courses={state.cards} includeQuiz headingLevel={4} />
     </div>
   );
 }

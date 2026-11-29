@@ -3,6 +3,9 @@
 import { useTranslations } from "next-intl";
 import type { CompCardData } from "@/store/demo-state";
 import type { CompCardTemplate } from "@/lib/cms/types";
+import type { CourseCard } from "@/lib/comp-card-courses";
+import { shownSections } from "@/lib/comp-card-courses";
+import { CourseSectionsView } from "./CourseSectionsView";
 
 export function CompCardPrint({
   courseTitle,
@@ -12,6 +15,8 @@ export function CompCardPrint({
   scenarioLang,
   compCard,
   template,
+  courses = [],
+  includeQuiz = false,
 }: {
   courseTitle: string;
   /** The title's language when it isn't the page's (D90), as the form marks it. */
@@ -23,6 +28,9 @@ export function CompCardPrint({
   compCard: CompCardData;
   /** Same template the form uses, so the printout stays consistent. */
   template?: CompCardTemplate;
+  /** D120: the course part, as saved; quiz scores only when the learner ticked to include them. */
+  courses?: readonly CourseCard[];
+  includeQuiz?: boolean;
 }) {
   const t = useTranslations("compCard");
   const tCommon = useTranslations("common");
@@ -177,6 +185,15 @@ export function CompCardPrint({
             </p>
           </div>
         </div>
+
+        {courses.some((c) => shownSections(c, { quiz: includeQuiz }).length > 0) ? (
+          <div style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px solid #e4e4e8", fontSize: "12px" }}>
+            <p style={tinyLabel}>{t("courses.heading")}</p>
+            <div style={{ marginTop: "8px" }}>
+              <CourseSectionsView courses={courses} includeQuiz={includeQuiz} />
+            </div>
+          </div>
+        ) : null}
 
         <div
           style={{

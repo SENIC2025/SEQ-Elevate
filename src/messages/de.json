@@ -644,17 +644,42 @@
       "facilitators": "Ich und die Trainer:innen bei {organisation}",
       "always": "Egal, was du wählst: Die Trainer:innen bei {organisation} und die Mitarbeitenden von DIESIS und SENIC, die die Plattform betreiben, sehen immer deinen Namen und deine E-Mail-Adresse, dein Land, deinen Fortschritt, deine letzte Aktivität, wie lange du an jeder Lektion arbeitest, deine Ergebnisse in Quiz und Videofragen, deine Entscheidungen in den Übungen und ob für dich die Erlaubnis deiner Eltern oder deines Vormunds vermerkt ist.",
       "alwaysNoOrganisation": "Egal, was du wählst: Die Mitarbeitenden von DIESIS und SENIC, die die Plattform betreiben, sehen immer deinen Namen und deine E-Mail-Adresse, dein Land, deinen Fortschritt, deine letzte Aktivität, wie lange du an jeder Lektion arbeitest, deine Ergebnisse in Quiz und Videofragen, deine Entscheidungen in den Übungen und ob für dich die Erlaubnis deiner Eltern oder deines Vormunds vermerkt ist. Sobald dein Konto einer Partnerorganisation zugeordnet ist, sehen das auch ihre Trainer:innen.",
-      "shareConfirm": "Comp Card teilen? Die Trainer:innen bei {organisation} sehen dann alles darauf. Du kannst jederzeit zu „Nur ich“ zurückwechseln.",
+      "shareConfirm": "Comp Card teilen? Die Trainer:innen bei {organisation} sehen dann alles darauf, auch deine Antworten in den Kursabschnitten. Du kannst jederzeit zu „Nur ich“ zurückwechseln.",
       "share": "Teilen",
       "cancel": "Abbrechen",
       "sharedSince": "Geteilt seit {date}.",
       "guest": "Melde dich an, um deine Comp Card mit deinen Trainer:innen zu teilen.",
       "noOrganisation": "Teilen geht, sobald dein Konto einer Partnerorganisation zugeordnet ist.",
       "guardianNeeded": "Du kannst deine Comp Card teilen, sobald {organisation} bestätigt, dass die Erlaubnis deiner Eltern oder deines Vormunds das abdeckt.",
-      "failed": "Deine Auswahl wurde nicht gespeichert. Bitte versuch es noch einmal."
+      "failed": "Deine Auswahl wurde nicht gespeichert. Bitte versuch es noch einmal.",
+      "courseSectionsNotShared": "Deine Trainer:innen bei {organisation} sehen dein Journal. Die Kursabschnitte kamen zur Comp Card hinzu, nachdem du sie geteilt hast. Diese sehen sie deshalb nicht.",
+      "shareCourseSections": "Auch meine Kursabschnitte teilen"
     },
     "charsLeft": "Noch {count, plural, one {# Zeichen} other {# Zeichen}}",
-    "tooLong": "Das ist zu lang zum Speichern. Kürze es auf {max} Zeichen."
+    "tooLong": "Das ist zu lang zum Speichern. Kürze es auf {max} Zeichen.",
+    "courses": {
+      "heading": "Aus deinen Kursen",
+      "intro": "Was jeder Kurs zu deiner Comp Card beiträgt: deine Antworten im Kurs und die eigenen Fragen des Kurses, die du hier beantwortest.",
+      "kind": {
+        "practice": "Praxisfragen",
+        "scenario": "Szenarien",
+        "quiz": "Schnellchecks",
+        "reflection": "Reflexion",
+        "rating": "Selbsteinschätzung"
+      },
+      "quizScore": "{correct} von {total} richtig",
+      "ratingValue": "{value} von 5",
+      "includeQuiz": "Meine Ergebnisse der Schnellchecks auf die gedruckte Karte setzen",
+      "scaleHint": "1 = gar nicht, 5 = voll und ganz",
+      "save": "Antworten speichern",
+      "saving": "Wird gespeichert …",
+      "saved": "Antworten gespeichert",
+      "unsaved": "Nicht gespeicherte Antworten",
+      "failed": "Deine Antworten konnten nicht gespeichert werden. Bitte versuche es noch einmal.",
+      "gone": "Das Kursteam hat diese Fragen geändert, nachdem du die Seite geöffnet hast. Deshalb wurde nichts gespeichert. Kopiere, was du geschrieben hast, und lade die Seite neu.",
+      "tooLong": "Diese Antwort ist zu lang zum Speichern. Kürze sie auf {max} Zeichen.",
+      "profileIncomplete": "Schließe zuerst dein Profil ab, dann können deine Antworten gespeichert werden."
+    }
   },
   "gamification": {
     "missionStarted": "Mission gestartet",
@@ -702,7 +727,13 @@
     "testAccount": "Testkonto",
     "formerStaff": "Früher im Team",
     "sharedEmpty": "Mit dir geteilt. Noch ist nichts ausgefüllt.",
-    "scenarioChoice": "Entscheidung im Szenario"
+    "scenarioChoice": "Entscheidung im Szenario",
+    "courseSections": {
+      "heading": "Aus den Kursen der Person",
+      "loading": "Die Kursabschnitte werden geladen …",
+      "failed": "Die Kursabschnitte konnten nicht geladen werden.",
+      "journalOnly": "Diese Karte wurde geteilt, bevor es Kursabschnitte gab. Die Kursabschnitte sind deshalb nicht mit dir geteilt."
+    }
   },
   "admin": {
     "title": "{scope, select, organisation {Übersicht: {organisation}} other {Admin-Dashboard}}",
@@ -858,6 +889,70 @@
       "englishRequired": "Englisch ist die Ausgangssprache dieses Kurses: Schreib ihn vollständig auf Englisch, bevor du ihn zum ersten Mal veröffentlichst.",
       "englishMissing": "Einem Teil dieses Kurses fehlt der englische Text. Lernende, deren Sprache nicht freigeschaltet ist, sehen dort eine andere Sprache.",
       "liveMark": "freigeschaltet"
+    },
+    "compCard": {
+      "heading": "Comp Card",
+      "intro": "Lege fest, was dieser Kurs zu den Comp Cards seiner Lernenden beiträgt, in dieser Reihenfolge. Gespeicherte Änderungen gelten sofort.",
+      "englishNote": "Schreibe jeden Text zuerst auf Englisch. Deutsch und Griechisch sind freiwillig; wo sie fehlen, sehen Lernende den englischen Text.",
+      "loading": "Wird geladen …",
+      "retry": "Noch einmal versuchen",
+      "empty": "Noch keine Abschnitte: Dieser Kurs fügt den Comp Cards seiner Lernenden nichts hinzu.",
+      "readyMade": "Vorgefertigt",
+      "readyMadeNote": {
+        "practice": "Zeigt die Option, die jede lernende Person in den Praxisfragen dieses Kurses gewählt hat.",
+        "scenario": "Zeigt die Entscheidungen, die jede lernende Person in den Szenarien dieses Kurses getroffen hat.",
+        "quiz": "Zeigt die Ergebnisse jeder lernenden Person in den Schnellchecks dieses Kurses. Die Lernenden entscheiden, ob sie auf ihre gedruckte Karte kommen.",
+        "reflection": "Zeigt die Antworten jeder lernenden Person auf die Reflexionsfragen dieses Kurses.",
+        "rating": "Zeigt die Bewertungen jeder lernenden Person in den Selbsteinschätzungen dieses Kurses."
+      },
+      "hidden": "Ausgeblendet",
+      "untitled": "Abschnitt ohne Titel",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "hide": "Ausblenden",
+      "show": "Einblenden",
+      "remove": "Entfernen",
+      "answeredNote": "Lernende haben das bereits beantwortet, deshalb kann es nicht entfernt werden. Du kannst es ausblenden.",
+      "typeLocked": "Der Antworttyp einer gespeicherten Frage lässt sich nicht ändern. Füge stattdessen eine neue Frage hinzu.",
+      "titleLabel": "Titel des Abschnitts",
+      "introLabel": "Einleitung (freiwillig)",
+      "questionN": "Frage {n}",
+      "typeLabel": "Antworttyp",
+      "types": {
+        "short": "Kurze Antwort",
+        "long": "Längere Antwort",
+        "scale": "Skala von 1 bis 5"
+      },
+      "addQuestion": "Frage hinzufügen",
+      "addLabel": "Abschnitt hinzufügen",
+      "choose": "Auswählen …",
+      "addOwn": "Eigener Abschnitt",
+      "add": "Hinzufügen",
+      "full": "Ein Kurs kann höchstens {max} Abschnitte haben.",
+      "save": "Comp-Card-Abschnitte speichern",
+      "saving": "Wird gespeichert …",
+      "saved": "Gespeichert. Die Lernenden sehen es jetzt.",
+      "unsaved": "Nicht gespeicherte Änderungen",
+      "discard": "Änderungen verwerfen",
+      "loadTheirs": "Deren Fassung laden",
+      "field": {
+        "title": "Titel",
+        "intro": "Einleitung",
+        "question": "Frage"
+      },
+      "errors": {
+        "load": "Die Comp-Card-Abschnitte konnten nicht geladen werden.",
+        "tooManySections": "Ein Kurs kann höchstens {max} Abschnitte haben.",
+        "tooManyQuestions": "Abschnitt {n} hat zu viele Fragen: höchstens {max}.",
+        "noQuestions": "Abschnitt {n} braucht mindestens eine Frage.",
+        "tooLong": "Abschnitt {n}: Das Feld „{field}“ ist auf {language} zu lang.",
+        "englishMissing": "Abschnitt {n}: Das Feld „{field}“ braucht einen englischen Text. Wechsle die Inhaltssprache zu Englisch, um ihn zu schreiben.",
+        "answeredRemoved": "Lernende haben {names} beantwortet, deshalb kann es nicht entfernt werden. Blende es stattdessen aus.",
+        "typeChanged": "Der Antworttyp einer gespeicherten Frage lässt sich nicht ändern.",
+        "changedElsewhere": "Jemand anderes hat die Comp-Card-Abschnitte dieses Kurses gespeichert, während du sie bearbeitet hast. Lade deren Fassung und nimm deine Änderungen dann noch einmal vor.",
+        "forbidden": "Du kannst die Comp-Card-Abschnitte dieses Kurses nicht bearbeiten.",
+        "generic": "Die Comp-Card-Abschnitte konnten nicht gespeichert werden. Bitte versuche es noch einmal."
+      }
     }
   },
   "lessonList": {

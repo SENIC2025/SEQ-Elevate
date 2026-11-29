@@ -644,17 +644,42 @@
       "facilitators": "Me and the facilitators at {organisation}",
       "always": "Whatever you choose, the facilitators at {organisation} and the DIESIS and SENIC staff who run the platform always see your name and email, your country, your progress, your last activity, the time you spend on each lesson, your quiz and video-question results, the choices you make in exercises, and whether a parent's or guardian's permission is recorded for you.",
       "alwaysNoOrganisation": "Whatever you choose, the DIESIS and SENIC staff who run the platform always see your name and email, your country, your progress, your last activity, the time you spend on each lesson, your quiz and video-question results, the choices you make in exercises, and whether a parent's or guardian's permission is recorded for you. Once your account is linked to a partner organisation, its facilitators will see them too.",
-      "shareConfirm": "Share your Comp Card? Facilitators at {organisation} will see everything on it. You can switch back to “Only me” at any time.",
+      "shareConfirm": "Share your Comp Card? Facilitators at {organisation} will see everything on it, including your answers in its course sections. You can switch back to “Only me” at any time.",
       "share": "Share",
       "cancel": "Cancel",
       "sharedSince": "Shared since {date}.",
       "guest": "Sign in to share your Comp Card with your facilitators.",
       "noOrganisation": "You can share once your account is linked to a partner organisation.",
       "guardianNeeded": "You can share your Comp Card once {organisation} confirms that your parent's or guardian's permission covers it.",
-      "failed": "Your choice didn't save. Please try again."
+      "failed": "Your choice didn't save. Please try again.",
+      "courseSectionsNotShared": "Your facilitators at {organisation} see your journal. Your course sections were added to the Comp Card after you shared it, so they don't see those.",
+      "shareCourseSections": "Share my course sections too"
     },
     "charsLeft": "{count, plural, one {# character left} other {# characters left}}",
-    "tooLong": "This is too long to save. Shorten it to {max} characters."
+    "tooLong": "This is too long to save. Shorten it to {max} characters.",
+    "courses": {
+      "heading": "From your courses",
+      "intro": "What each course adds to your Comp Card: your answers in the course, and the course's own questions, which you answer here.",
+      "kind": {
+        "practice": "Practice questions",
+        "scenario": "Scenarios",
+        "quiz": "Quick checks",
+        "reflection": "Reflection",
+        "rating": "Self-assessment"
+      },
+      "quizScore": "{correct} of {total} correct",
+      "ratingValue": "{value} of 5",
+      "includeQuiz": "Include my quiz scores on the printed card",
+      "scaleHint": "1 = not at all, 5 = completely",
+      "save": "Save answers",
+      "saving": "Saving…",
+      "saved": "Answers saved",
+      "unsaved": "Unsaved answers",
+      "failed": "Your answers couldn't be saved. Please try again.",
+      "gone": "The course team changed these questions after you opened this page, so nothing was saved. Copy what you wrote, then reload the page.",
+      "tooLong": "This answer is too long to save. Shorten it to {max} characters.",
+      "profileIncomplete": "Finish your profile first, then your answers can be saved."
+    }
   },
   "gamification": {
     "missionStarted": "Mission started",
@@ -702,7 +727,13 @@
     "testAccount": "Test account",
     "formerStaff": "Former staff",
     "sharedEmpty": "Shared with you. Nothing is filled in yet.",
-    "scenarioChoice": "Choice in the applied scenario"
+    "scenarioChoice": "Choice in the applied scenario",
+    "courseSections": {
+      "heading": "From the learner's courses",
+      "loading": "Loading the course sections…",
+      "failed": "The course sections couldn't be loaded.",
+      "journalOnly": "The learner shared this card before course sections were added, so their course sections aren't shared with you."
+    }
   },
   "admin": {
     "title": "{scope, select, organisation {{organisation} overview} other {Admin dashboard}}",
@@ -858,6 +889,70 @@
       "englishRequired": "English is this course's source language: write all of it in English before you publish it for the first time.",
       "englishMissing": "Some of this course has no English text. Learners whose language isn't switched on get another language there.",
       "liveMark": "live"
+    },
+    "compCard": {
+      "heading": "Comp Card",
+      "intro": "Choose what this course adds to its learners' Comp Cards, in this order. Saved changes show at once.",
+      "englishNote": "Write each text in English first. German and Greek are optional; learners see English where they're missing.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "empty": "No sections yet: this course adds nothing to its learners' Comp Cards.",
+      "readyMade": "Ready-made",
+      "readyMadeNote": {
+        "practice": "Shows the option each learner chose in this course's practice questions.",
+        "scenario": "Shows the choices each learner made in this course's scenarios.",
+        "quiz": "Shows each learner's score in this course's quick checks. Learners choose whether it goes on their printed card.",
+        "reflection": "Shows each learner's answers to this course's reflection questions.",
+        "rating": "Shows each learner's ratings in this course's self-assessments."
+      },
+      "hidden": "Hidden",
+      "untitled": "Untitled section",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "hide": "Hide",
+      "show": "Show",
+      "remove": "Remove",
+      "answeredNote": "Learners have answered this, so it can't be removed. You can hide it.",
+      "typeLocked": "A saved question's answer type can't be changed. Add a new question instead.",
+      "titleLabel": "Section title",
+      "introLabel": "Introduction (optional)",
+      "questionN": "Question {n}",
+      "typeLabel": "Answer type",
+      "types": {
+        "short": "Short answer",
+        "long": "Longer answer",
+        "scale": "Scale from 1 to 5"
+      },
+      "addQuestion": "Add a question",
+      "addLabel": "Add a section",
+      "choose": "Choose…",
+      "addOwn": "Your own section",
+      "add": "Add",
+      "full": "A course can have at most {max} sections.",
+      "save": "Save Comp Card sections",
+      "saving": "Saving…",
+      "saved": "Saved. Learners see it now.",
+      "unsaved": "Unsaved changes",
+      "discard": "Discard changes",
+      "loadTheirs": "Load their version",
+      "field": {
+        "title": "title",
+        "intro": "introduction",
+        "question": "question"
+      },
+      "errors": {
+        "load": "The Comp Card sections couldn't be loaded.",
+        "tooManySections": "A course can have at most {max} sections.",
+        "tooManyQuestions": "Section {n} has too many questions: {max} at most.",
+        "noQuestions": "Section {n} needs at least one question.",
+        "tooLong": "Section {n}: the {field} is too long in {language}.",
+        "englishMissing": "Section {n}: the {field} needs English text. Switch the content language to English to write it.",
+        "answeredRemoved": "Learners have answered {names}, so it can't be removed. Hide it instead.",
+        "typeChanged": "A saved question's answer type can't be changed.",
+        "changedElsewhere": "Someone else saved this course's Comp Card sections while you were editing. Load their version, then make your changes again.",
+        "forbidden": "You can't edit this course's Comp Card sections.",
+        "generic": "The Comp Card sections couldn't be saved. Please try again."
+      }
     }
   },
   "lessonList": {

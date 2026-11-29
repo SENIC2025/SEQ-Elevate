@@ -13,6 +13,8 @@ import { COMP_CARD_TEXT_MAX } from "@/lib/comp-card-visibility";
 import { useDemoState, type CompCardData } from "@/store/demo-state";
 import type { Sharing } from "@/lib/comp-card-visibility";
 import { CompCardPrint } from "./CompCardPrint";
+import { CourseSections } from "./CourseSections";
+import type { CourseCard } from "@/lib/comp-card-courses";
 import {
   Printer,
   Save,
@@ -44,6 +46,12 @@ export interface SharingContext {
    * be read: then neither choice is shown as made until the store has it.
    */
   saved?: { sharing: Sharing; sharedAt: string | null } | null;
+  /**
+   * D120: the card is shared under a wording from before course sections:
+   * its facilitators see the journal only, and the learner is offered to
+   * share again, under the wording that covers them.
+   */
+  sharedBeforeCourseSections?: boolean;
 }
 
 /** Who sees the card, as far as the page knows it; null while it doesn't. */
@@ -90,6 +98,8 @@ export function cardFieldLength(text: string): FieldLength {
 export function CompCard({
   template,
   sharing = GUEST,
+  courses = [],
+  forUser,
 }: {
   /**
    * Field wording resolved server-side (bundled copy + the editor's CMS
@@ -98,15 +108,29 @@ export function CompCard({
    */
   template?: CompCardTemplate;
   sharing?: SharingContext;
+  /** D120: the course part of the card, read by the server for a signed-in learner. */
+  courses?: CourseCard[];
+  /** The signed-in learner's id, as the server read it for the page: whose answers a save is for. */
+  forUser?: string;
 }) {
   return (
     <PlayerAnnouncer>
-      <CompCardBody template={template} sharing={sharing} />
+      <CompCardBody template={template} sharing={sharing} courses={courses} forUser={forUser} />
     </PlayerAnnouncer>
   );
 }
 
-function CompCardBody({ template, sharing }: { template?: CompCardTemplate; sharing: SharingContext }) {
+function CompCardBody({
+  template,
+  sharing,
+  courses,
+  forUser,
+}: {
+  template?: CompCardTemplate;
+  sharing: SharingContext;
+  courses: CourseCard[];
+  forUser?: string;
+}) {
   const t = useTranslations("compCard");
   const tPlayer = useTranslations("coursePlayer");
   const locale = useLocale();
@@ -146,6 +170,16 @@ function CompCardBody({ template, sharing }: { template?: CompCardTemplate; shar
     state.course.courseLocale && state.course.courseLocale !== locale ? state.course.courseLocale : undefined;
   const titleLang = state.course.courseTitle ? courseLang : undefined;
   const scenarioLang = hasScenarioEvidence ? courseLang : undefined;
+
+  // D120: the course part, as now saved (the printed card follows saves),
+  // and whether quiz scores go on the printed card (not stored, D114 Q11).
+  const [printed, setPrinted] = React.useState(courses);
+  const [includeQuiz, setIncludeQuiz] = React.useState(false);
+  const onCourseSaved = React.useCallback(
+    (slug: string, answers: CourseCard["answers"]) =>
+      setPrinted((all) => all.map((c) => (c.slug === slug ? { ...c, answers } : c))),
+    []
+  );
 
   const dateFormat = { year: "numeric", month: "long", day: "numeric" } as const;
   const dateStr = c.updatedAt
@@ -297,6 +331,16 @@ function CompCardBody({ template, sharing }: { template?: CompCardTemplate; shar
                 </p>
               </div>
 
+              {forUser && courses.length ? (
+                <CourseSections
+                  courses={courses}
+                  forUser={forUser}
+                  includeQuiz={includeQuiz}
+                  onIncludeQuiz={setIncludeQuiz}
+                  onSaved={onCourseSaved}
+                />
+              ) : null}
+
               <SharingChoice context={sharing} known={known} />
             </div>
 
@@ -331,6 +375,8 @@ function CompCardBody({ template, sharing }: { template?: CompCardTemplate; shar
         scenarioLang={scenarioLang}
         compCard={known ? { ...c, ...known } : c}
         template={template}
+        courses={forUser ? printed : []}
+        includeQuiz={includeQuiz}
       />
     </>
   );
@@ -352,6 +398,7 @@ function SharingChoice({ context, known }: { context: SharingContext; known: Kno
   const [asking, setAsking] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
+  const [resharedNow, setResharedNow] = React.useState(false);
   const shareButton = React.useRef<HTMLButtonElement>(null);
   const question = React.useRef<HTMLHeadingElement>(null);
 
@@ -473,6 +520,28 @@ function SharingChoice({ context, known }: { context: SharingContext; known: Kno
             date: new Date(known.sharedAt).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" }),
           })}
         </p>
+      ) : null}
+      {shared && context.sharedBeforeCourseSections && !resharedNow ? (
+        <div className="mt-2 rounded-lg border border-[var(--border)] p-3">
+          <p className="text-sm">{t("sharing.courseSectionsNotShared", { organisation: organisation ?? known?.organisationName ?? "" })}</p>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-2"
+            aria-disabled={busy || !accountLoaded || undefined}
+            onClick={async () => {
+              if (busy || !accountLoaded) return;
+              setBusy(true);
+              setFailed(false);
+              const ok = await setSharing("facilitators");
+              setBusy(false);
+              setFailed(!ok);
+              if (ok) setResharedNow(true);
+            }}
+          >
+            {t("sharing.shareCourseSections")}
+          </Button>
+        </div>
       ) : null}
       {fixed && why ? <p className="mt-2 text-sm text-[var(--muted-foreground)]">{why}</p> : null}
       {failed ? (

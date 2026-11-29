@@ -15,6 +15,7 @@ import { DirtyProvider, useDirtyRegistry } from "./dirty-registry";
 import { CourseHeader, type TimeLabel } from "./CourseHeader";
 import { CourseCopyEditor } from "./CourseCopyEditor";
 import { CourseReferencesEditor } from "./CourseReferencesEditor";
+import { CourseCompCardEditor } from "./CourseCompCardEditor";
 import { LessonNav } from "./LessonNav";
 import { LessonSection } from "./LessonSection";
 import { LessonListPanel, type RenameRequest } from "./lesson-list/LessonListPanel";
@@ -307,6 +308,10 @@ function Workspace({
           {outline.kind === "cms" ? (
             <CourseReferencesEditor key={lang} slug={outline.slug} lang={lang} status={status} ready={outline.ready[lang]} />
           ) : null}
+
+          {/* D120: what the course adds to its learners' Comp Cards; a
+              built-in course has none. Keyed by language, like the copy. */}
+          {outline.kind === "cms" ? <CourseCompCardEditor key={`card-${lang}`} slug={outline.slug} lang={lang} /> : null}
 
           <ol className="mt-6 space-y-4">
             {state.lessons.map((lesson) => (

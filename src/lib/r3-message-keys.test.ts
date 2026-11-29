@@ -85,7 +85,8 @@ const SPEC_ENGLISH: Record<string, string> = {
   "compCard.sharing.facilitators": "Me and the facilitators at {organisation}",
   "compCard.sharing.always": "Whatever you choose, the facilitators at {organisation} and the DIESIS and SENIC staff who run the platform always see your name and email, your country, your progress, your last activity, the time you spend on each lesson, your quiz and video-question results, the choices you make in exercises, and whether a parent's or guardian's permission is recorded for you.",
   "compCard.sharing.alwaysNoOrganisation": "Whatever you choose, the DIESIS and SENIC staff who run the platform always see your name and email, your country, your progress, your last activity, the time you spend on each lesson, your quiz and video-question results, the choices you make in exercises, and whether a parent's or guardian's permission is recorded for you. Once your account is linked to a partner organisation, its facilitators will see them too.",
-  "compCard.sharing.shareConfirm": "Share your Comp Card? Facilitators at {organisation} will see everything on it. You can switch back to “Only me” at any time.",
+  // D120 (SHARING_TEXT_VERSION 2026-12-01): it names the course sections.
+  "compCard.sharing.shareConfirm": "Share your Comp Card? Facilitators at {organisation} will see everything on it, including your answers in its course sections. You can switch back to “Only me” at any time.",
   "compCard.sharing.share": "Share",
   "compCard.sharing.cancel": "Cancel",
   "compCard.sharing.sharedSince": "Shared since {date}.",
