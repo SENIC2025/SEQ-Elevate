@@ -1646,3 +1646,10 @@ On `sec-batch`, from `b2e657d` (the live commit). Two parts were built on their 
 - `[GUARD]` The scope guard counts `CompCardAnswer` as people's data, keyed by the person's own card; the action table has rows for the four new actions.
 - `[VERIFY]` Unit suite green (new: the sections' rules, the evidence, the export, the guard's rule); end-to-end `e2e/d120-comp-card.spec.ts` (editor, learner, hide-not-remove, facilitator; axe on the card) 4/4, the four actions' refusals 29/29, and the related Release 3 and 4 specs green (the Release 3 card test with the new sharing question).
 - Not deployed. Before the push: an on-demand database backup and a fresh copy of the stored files, the migration rehearsed on a Neon branch of production, the DPIA addendum, and the owner's OK.
+
+### Next.js 16.4.6, and the release branch `release-d120` (2026-11-29)
+
+- `[DEPS]` Next.js 16.4.3 → 16.4.6 and `eslint-config-next` 16.4.6, on its own branch (`next-16.4.6`) and then on `release-d120` (D120's commits, then this one). 16.4.6 is the latest 16.4 patch and carries the fixes of seven moderate Next.js advisories (patched from 16.4.5); `pnpm audit --prod` lists none for Next.js. The audit's remaining high findings are in dependencies of Sentry's build plugin, of the Auth.js Prisma adapter and of Vercel Blob, as before this change.
+- `[VERIFY]` `next-16.4.6` alone: types, lint, 6,146 unit tests, the production build; the end-to-end suite 1,156 passed, R4-E2's one failure being the installed Chrome's own upgrade of an `http` address to `https` (the same failure on 16.4.3 in the same browser; 18/18 in its file with that upgrade off), and the last group 5/5.
+- `[VERIFY]` `release-d120`: types, lint, 6,182 unit tests, the production build; the whole end-to-end suite on a copy of the Release 4 test database with D120's migration: 1,210 passed, 7 skipped, none failed (run in the installed Chrome with its automatic `https` upgrade off, Playwright's own browser not being installed on this machine).
+- `[INFRA]` On-demand database backup before the deploy, run `46298407825`: green (183,526 bytes, 27 tables, test restore of 19 migrations, uploaded and verified).
