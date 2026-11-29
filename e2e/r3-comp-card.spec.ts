@@ -190,7 +190,7 @@ describe("Release 3 Comp Card, learner side", () => {
     // Asked first, in place: the question takes the focus; Cancel returns it.
     await share.click();
     const question = page.getByRole("heading", {
-      name: `Share your Comp Card? Facilitators at ${world.organisations.A.name} will see everything on it. You can switch back to “Only me” at any time.`,
+      name: `Share your Comp Card? Facilitators at ${world.organisations.A.name} will see everything on it, including your answers in its course sections. You can switch back to “Only me” at any time.`,
     });
     await expect(question).toBeFocused();
     await page.getByRole("button", { name: "Cancel" }).click();

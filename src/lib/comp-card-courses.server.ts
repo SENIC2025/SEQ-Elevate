@@ -10,7 +10,8 @@ import "server-only";
  * the language its learners get it in (learnerContentLocale, D90), as the
  * course player shows it; the ready-made sections are drawn from the
  * learner's answers in that course (comp-card-evidence.ts), the partners'
- * own sections come with the learner's answers to them. A course that
+ * own sections come with the learner's answers to the questions shown
+ * (an answer to a hidden question is never sent). A course that
  * can't be read is left out and logged (the rest of the card still shows).
  */
 
@@ -68,9 +69,15 @@ export async function courseCardsFor(
       const sections: CourseCardSection[] = resolved.map((s) =>
         s.kind === "own" ? s : s.kind === "quiz" ? { id: s.id, kind: "quiz", items: evidence.quiz } : { id: s.id, kind: s.kind, items: evidence[s.kind] }
       );
+      // Only the answers to questions shown now: one to a hidden question
+      // (or section) stays stored, and leaves the server for no one.
+      const shown = new Set(
+        resolved.flatMap((s) => (s.kind === "own" ? s.questions.map((q) => answerKey(s.id, q.id)) : []))
+      );
       const answers: Record<string, StoredCardAnswer> = {};
       for (const a of stored) {
-        if (a.courseId === row.course.id) answers[answerKey(a.sectionId, a.questionId)] = { text: a.text, scale: a.scale };
+        const key = answerKey(a.sectionId, a.questionId);
+        if (a.courseId === row.course.id && shown.has(key)) answers[key] = { text: a.text, scale: a.scale };
       }
       cards.push({ slug, title: base.title, locale, sections, answers });
     } catch (error) {
