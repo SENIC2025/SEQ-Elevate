@@ -19,7 +19,11 @@ import { callAction } from "./fixtures/server-action";
  *   E4  the learner's card, shared under the earlier wording, shows its
  *       facilitator the journal only; after "Share my course sections too"
  *       the facilitator reads the answers; a facilitator of another
- *       organisation reads nothing.
+ *       organisation reads nothing;
+ *   E5  the editor adds the course presentation (D121), which goes first;
+ *       the learner's card shows it under the course's title, lists one
+ *       per line, before the course's questions; the facilitator gets it
+ *       with the answers.
  *
  * The world (e2e/fixtures/people.ts) gives the course, its learners and
  * staff; its course is removed afterwards, and its sections and answers
@@ -41,6 +45,7 @@ const FACILITATOR_FILE = "src/app/actions/facilitator.ts";
 const TITLE = `Self-check ${RUN}`;
 const LONG = "What will you try next week?";
 const SCALE = "How confident are you now?";
+const ABOUT = `A short course on thinking before deciding ${RUN}.`;
 
 async function noSeriousViolations(page: Page, what: string) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -189,5 +194,52 @@ describe("D120 Comp Card sections", () => {
     // The hidden question's answer stays stored, and isn't sent at all.
     expect(Object.values(shared.cards[0].answers)).toEqual([{ text: "", scale: 4 }]);
     expect((await read(world.people.FB)).result).toBeNull();
+  });
+
+  test("E5: the course presentation opens the course's part of the card", async ({ page, context, request }) => {
+    await signIn(context, world.people.EA.sessionToken);
+    await page.goto(`/en/content/courses/${world.course.slug}`);
+    const panel = page.getByRole("region", { name: "Comp Card", exact: true });
+    await expect(panel.getByRole("heading", { name: `1. ${TITLE}` })).toBeVisible({ timeout: 20_000 });
+    await panel.getByLabel("Add a section").selectOption("presentation");
+    await panel.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(panel.getByRole("heading", { name: "1. Course presentation" })).toBeVisible();
+    // Offered once: it is no longer in the list.
+    await expect(panel.getByLabel("Add a section").locator("option[value=presentation]")).toHaveCount(0);
+    await panel.getByLabel("Description", { exact: true }).fill(ABOUT);
+    await panel.getByLabel("Competences", { exact: true }).fill("- Critical thinking\n- Asking good questions");
+    await panel.getByLabel("Key learning outcomes", { exact: true }).fill("1. Spot a shortcut\n2. Decide with evidence");
+    await panel.screenshot({ path: "test-results/d121-presentation-panel.png" });
+    await panel.getByRole("button", { name: "Save Comp Card sections" }).click();
+    await expect(panel.getByText("Saved. Learners see it now.")).toBeVisible();
+    const content = (await stored()) as unknown as { sections: { kind: string; description?: { en?: string }; competences?: { en?: string } }[] };
+    expect(content.sections.map((s) => s.kind)).toEqual(["presentation", "own", "reflection"]);
+    expect(content.sections[0]).toMatchObject({ description: { en: ABOUT }, competences: { en: "- Critical thinking\n- Asking good questions" } });
+    await noSeriousViolations(page, "the Comp Card panel with the course presentation");
+
+    await signIn(context, world.people.LA1.sessionToken);
+    await page.goto(CARD_PAGE);
+    const courses = page.getByRole("region", { name: "From your courses" });
+    await expect(courses.getByRole("heading", { name: "Course presentation" })).toBeVisible({ timeout: 20_000 });
+    await expect(courses.getByText(ABOUT)).toBeVisible();
+    await expect(courses.getByRole("heading", { name: "Competences" })).toBeVisible();
+    await expect(courses.getByRole("listitem").filter({ hasText: /^Critical thinking$/ })).toBeVisible();
+    await expect(courses.getByRole("listitem").filter({ hasText: /^Decide with evidence$/ })).toBeVisible();
+    const text = (await courses.textContent()) ?? "";
+    expect(text.indexOf(`E2E world ${RUN}`)).toBeLessThan(text.indexOf(ABOUT));
+    expect(text.indexOf(ABOUT)).toBeLessThan(text.indexOf(TITLE));
+    await noSeriousViolations(page, "the Comp Card with the course presentation");
+    await page.screenshot({ path: "test-results/d121-presentation-card.png", fullPage: true });
+
+    const shared = await callAction(request, {
+      as: world.people.FA,
+      page: "/en/facilitator",
+      file: FACILITATOR_FILE,
+      name: "loadSharedCourseCards",
+      args: [world.people.LA1.userId, "en"],
+    });
+    const cards = (shared.result as { cards: { sections: { kind: string; competences?: string[] }[] }[] }).cards;
+    expect(cards[0].sections.map((s) => s.kind)).toEqual(["presentation", "own"]);
+    expect(cards[0].sections[0].competences).toEqual(["Critical thinking", "Asking good questions"]);
   });
 });

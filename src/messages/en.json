@@ -661,12 +661,15 @@
       "heading": "From your courses",
       "intro": "What each course adds to your Comp Card: your answers in the course, and the course's own questions, which you answer here.",
       "kind": {
+        "presentation": "Course presentation",
         "practice": "Practice questions",
         "scenario": "Scenarios",
         "quiz": "Quick checks",
         "reflection": "Reflection",
         "rating": "Self-assessment"
       },
+      "competences": "Competences",
+      "outcomes": "Key learning outcomes",
       "quizScore": "{correct} of {total} correct",
       "ratingValue": "{value} of 5",
       "includeQuiz": "Include my quiz scores on the printed card",
@@ -906,6 +909,13 @@
         "reflection": "Shows each learner's answers to this course's reflection questions. Only the learner sees it, on their card and printout: facilitators never do.",
         "rating": "Shows each learner's ratings in this course's self-assessments. Only the learner sees it, on their card and printout: facilitators never do."
       },
+      "presentationNote": "Learners see it under the course's title on their Comp Card and its printout, and facilitators see it with a card shared with them. Copy the description, the competences and the key learning outcomes from the course's presentation.",
+      "presentation": {
+        "description": "Description",
+        "competences": "Competences",
+        "outcomes": "Key learning outcomes",
+        "onePerLine": "One per line."
+      },
       "hidden": "Hidden",
       "untitled": "Untitled section",
       "moveUp": "Move up",
@@ -939,7 +949,11 @@
       "field": {
         "title": "title",
         "intro": "introduction",
-        "question": "question"
+        "question": "question",
+        "description": "description",
+        "competences": "competences",
+        "outcomes": "key learning outcomes",
+        "presentation": "course presentation"
       },
       "errors": {
         "load": "The Comp Card sections couldn't be loaded.",

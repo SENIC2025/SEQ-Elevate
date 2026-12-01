@@ -12,7 +12,7 @@ import type { CardSectionId, ReadyMadeKind, ResolvedCardSection, StoredCardAnswe
 export type CourseCardSection =
   | { id: CardSectionId; kind: Exclude<ReadyMadeKind, "quiz">; items: EvidenceItem[] }
   | { id: CardSectionId; kind: "quiz"; items: QuizEvidence[] }
-  | Extract<ResolvedCardSection, { kind: "own" }>;
+  | Extract<ResolvedCardSection, { kind: "own" | "presentation" }>;
 
 export interface CourseCard {
   slug: string;
@@ -29,9 +29,12 @@ export interface CourseCard {
  * The sections a viewer sees: a ready-made section only when the learner
  * answered something in it; `quiz: false` leaves quiz scores out (the
  * printed card, unless the learner ticked to include them, D114 Q11).
+ * The partners' own sections and the course presentation always show.
  */
 export function shownSections(card: CourseCard, opts: { quiz: boolean }): CourseCardSection[] {
-  return card.sections.filter((s) => (s.kind === "own" ? true : s.items.length > 0 && (opts.quiz || s.kind !== "quiz")));
+  return card.sections.filter((s) =>
+    s.kind === "own" || s.kind === "presentation" ? true : s.items.length > 0 && (opts.quiz || s.kind !== "quiz")
+  );
 }
 
 /**
@@ -42,10 +45,20 @@ export function shownSections(card: CourseCard, opts: { quiz: boolean }): Course
  */
 export const LEARNER_ONLY_KINDS: readonly ReadyMadeKind[] = ["reflection", "rating"];
 
-/** A card's course part as a facilitator may read it: without the learner-only sections. */
+/**
+ * A card's course part as a facilitator may read it: without the
+ * learner-only sections, and without a course that then has nothing of the
+ * learner's to show (its presentation is the course's text, not the
+ * learner's, D121).
+ */
 export function forFacilitators(cards: readonly CourseCard[]): CourseCard[] {
   return cards
-    .map((c) => ({ ...c, sections: c.sections.filter((s) => s.kind === "own" || !LEARNER_ONLY_KINDS.includes(s.kind)) }))
-    .filter((c) => c.sections.length > 0);
+    .map((c) => ({
+      ...c,
+      sections: c.sections.filter(
+        (s) => s.kind === "own" || s.kind === "presentation" || !LEARNER_ONLY_KINDS.includes(s.kind)
+      ),
+    }))
+    .filter((c) => c.sections.some((s) => s.kind === "own" || (s.kind !== "presentation" && s.items.length > 0)));
 }
 

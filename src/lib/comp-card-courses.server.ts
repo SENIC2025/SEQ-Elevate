@@ -21,7 +21,7 @@ import { getLearnerCourse } from "@/lib/cms/learner-course";
 import { learnerContentLocale } from "@/lib/cms/language-ready";
 import type { Locale } from "@/lib/cms/types";
 import { answersOfEnrolment, courseEvidence, NO_EVIDENCE } from "./comp-card-evidence";
-import { answerKey, learnerSections, parseCourseCompCard, type StoredCardAnswer } from "./comp-card-sections";
+import { answerKey, isReadyMadeKind, learnerSections, parseCourseCompCard, type StoredCardAnswer } from "./comp-card-sections";
 import type { CourseCard, CourseCardSection } from "./comp-card-courses";
 
 const PROJECT = "seq-elevate";
@@ -62,12 +62,12 @@ export async function courseCardsFor(
       if (!resolved.length) continue;
       const base = await getCourse(PROJECT, slug, locale);
       if (!base) continue;
-      const evidence = resolved.some((s) => s.kind !== "own")
+      const evidence = resolved.some((s) => isReadyMadeKind(s.kind))
         ? courseEvidence(await getLearnerCourse(PROJECT, slug, locale, base, { requested }), answersOfEnrolment(row))
         : NO_EVIDENCE;
 
       const sections: CourseCardSection[] = resolved.map((s) =>
-        s.kind === "own" ? s : s.kind === "quiz" ? { id: s.id, kind: "quiz", items: evidence.quiz } : { id: s.id, kind: s.kind, items: evidence[s.kind] }
+        s.kind === "own" || s.kind === "presentation" ? s : s.kind === "quiz" ? { id: s.id, kind: "quiz", items: evidence.quiz } : { id: s.id, kind: s.kind, items: evidence[s.kind] }
       );
       // Only the answers to questions shown now: one to a hidden question
       // (or section) stays stored, and leaves the server for no one.

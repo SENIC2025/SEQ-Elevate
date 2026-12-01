@@ -79,6 +79,49 @@ function Where({ item, courseLang }: { item: { lesson: string; lessonLang?: stri
 }
 
 /**
+ * The course presentation (D121): the course's description, its
+ * competences and its key learning outcomes, as the partners wrote them.
+ * The course's title heads the course's part of the card above it. Shared
+ * by the learner's Comp Card, its printed card and a facilitator's view.
+ */
+export function PresentationView({
+  section,
+  courseLang,
+  headingLevel = 3,
+}: {
+  section: Extract<CourseCardSection, { kind: "presentation" }>;
+  courseLang?: string;
+  headingLevel?: 3 | 4;
+}) {
+  const t = useTranslations("compCard.courses");
+  const Heading = headingLevel === 3 ? "h3" : "h4";
+  const Sub = headingLevel === 3 ? "h4" : "h5";
+  const list = (label: string, items: string[], lang: string | undefined) =>
+    items.length ? (
+      <div>
+        <Sub className="text-sm font-medium">{label}</Sub>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm" lang={lang ?? courseLang}>
+          {items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
+  return (
+    <div className="space-y-2">
+      <Heading className="text-sm font-semibold">{t("kind.presentation")}</Heading>
+      {section.description ? (
+        <p className="text-sm whitespace-pre-wrap" lang={section.descriptionLang ?? courseLang}>
+          {section.description}
+        </p>
+      ) : null}
+      {list(t("competences"), section.competences, section.competencesLang)}
+      {list(t("outcomes"), section.outcomes, section.outcomesLang)}
+    </div>
+  );
+}
+
+/**
  * The partners' own sections, read only (the printed card, a facilitator's
  * view): each question with the learner's answer, or a dash.
  */
@@ -147,7 +190,9 @@ export function CourseSectionsView({
               {course.title}
             </CourseHeading>
             {sections.map((s) =>
-              s.kind === "own" ? (
+              s.kind === "presentation" ? (
+                <PresentationView key={s.id} section={s} courseLang={courseLang} headingLevel={4} />
+              ) : s.kind === "own" ? (
                 <OwnSectionView key={s.id} section={s} answers={course.answers} courseLang={courseLang} headingLevel={4} />
               ) : (
                 <ReadyMadeSection key={s.id} section={s} courseLang={courseLang} headingLevel={4} />

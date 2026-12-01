@@ -13,14 +13,18 @@ import {
 } from "@/app/actions/course-comp-card";
 import {
   COMP_CARD_SECTION_LIMITS,
+  PRESENTATION_FIELDS,
   READY_MADE_KINDS,
   QUESTION_TYPES,
   answerKey,
+  isReadyMadeKind,
   newCardId,
   type CardQuestion,
   type CardSection,
   type CourseCompCardContent,
   type OwnSection,
+  type PresentationField,
+  type PresentationSection,
   type QuestionType,
   type ReadyMadeKind,
 } from "@/lib/comp-card-sections";
@@ -47,13 +51,16 @@ const move = <T,>(list: readonly T[], i: number, dir: -1 | 1): T[] => {
 };
 
 type Loaded = { content: CourseCompCardContent; base: string | null; answered: ReadonlySet<string> };
+type Adding = ReadyMadeKind | "own" | "presentation" | "";
 type Status = "idle" | "saving" | "saved" | "error";
 
 /**
  * D120: the "Comp Card" panel of a created course's page. Editors choose
- * what the course adds to its learners' Comp Cards: ready-made sections
- * (filled in from each learner's answers in the course) and sections of
- * their own, with questions; they reorder, hide and remove them. Texts are
+ * what the course adds to its learners' Comp Cards: the course
+ * presentation (D121: its description, competences and key learning
+ * outcomes, added first), ready-made sections (filled in from each
+ * learner's answers in the course) and sections of their own, with
+ * questions; they reorder, hide and remove them. Texts are
  * written in the content language chosen on the page; English is needed.
  * The whole list is saved at once and is live when saved. A section or
  * question learners have answered can only be hidden. Keyed by language
@@ -72,7 +79,7 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   const [status, setStatus] = React.useState<Status>("idle");
   const [problem, setProblem] = React.useState<string | null>(null);
   const [conflict, setConflict] = React.useState(false);
-  const [adding, setAdding] = React.useState<ReadyMadeKind | "own" | "">("");
+  const [adding, setAdding] = React.useState<Adding>("");
 
   /** What is stored, opened afresh: nothing typed is kept. */
   const fetchStored = React.useCallback(
@@ -121,6 +128,8 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   };
   const editOwn = (id: string, change: (s: OwnSection) => OwnSection) =>
     edit(sections.map((s) => (s.id === id && s.kind === "own" ? change(s) : s)));
+  const editPresentation = (id: string, field: PresentationField, value: string) =>
+    edit(sections.map((s) => (s.id === id && s.kind === "presentation" ? withText(s, field, value) : s)));
   const withText = <T extends object>(obj: T, key: keyof T, value: string): T => {
     const text = { ...((obj[key] as unknown as Record<string, string> | undefined) ?? {}) };
     if (value) text[lang] = value;
@@ -139,12 +148,17 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   const add = () => {
     if (!adding || full) return;
     const id = newCardId("c", random);
-    edit([
-      ...sections,
-      adding === "own"
-        ? { id, kind: "own", title: {}, questions: [{ id: newCardId("q", random), type: "long", text: {} }] }
-        : { id, kind: adding },
-    ]);
+    edit(
+      adding === "presentation"
+        ? // The course presentation opens the course's part of the card.
+          [{ id, kind: "presentation" }, ...sections]
+        : [
+            ...sections,
+            adding === "own"
+              ? { id, kind: "own", title: {}, questions: [{ id: newCardId("q", random), type: "long", text: {} }] }
+              : { id, kind: adding },
+          ]
+    );
     setAdding("");
   };
 
@@ -199,6 +213,7 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   const language = tLanguage(lang);
   const sectionName = (s: CardSection) =>
     s.kind === "own" ? s.title[lang] || s.title.en || t("untitled") : tKind(s.kind);
+  const hasPresentation = present.has("presentation");
 
   return (
     <section aria-labelledby={`${ids}-h`} className="mt-6 rounded-xl border border-[var(--border)] p-4 sm:p-5">
@@ -238,7 +253,7 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
                     <h3 className="text-sm font-semibold" lang={s.kind === "own" && !s.title[lang] && s.title.en ? "en" : undefined}>
                       {i + 1}. {name}
                     </h3>
-                    {s.kind !== "own" ? <Badge variant="muted" className="text-[10px]">{t("readyMade")}</Badge> : null}
+                    {isReadyMadeKind(s.kind) ? <Badge variant="muted" className="text-[10px]">{t("readyMade")}</Badge> : null}
                     {s.hidden ? <Badge variant="muted" className="text-[10px]">{t("hidden")}</Badge> : null}
                     <div className="ml-auto flex flex-wrap gap-1">
                       <IconButton label={t("moveUp")} name={name} disabled={i === 0} onClick={() => edit(move(sections, i, -1))}>
@@ -255,7 +270,10 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
                       </IconButton>
                     </div>
                   </div>
-                  {s.kind !== "own" ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t(`readyMadeNote.${s.kind}`)}</p> : null}
+                  {isReadyMadeKind(s.kind) ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t(`readyMadeNote.${s.kind}`)}</p> : null}
+                  {s.kind === "presentation" ? (
+                    <PresentationFields section={s} lang={lang} onChange={(field, v) => editPresentation(s.id, field, v)} />
+                  ) : null}
                   {answered ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t("answeredNote")}</p> : null}
                   {s.kind === "own" ? (
                     <OwnSectionFields
@@ -283,11 +301,12 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
               <select
                 id={`${ids}-add`}
                 value={adding}
-                onChange={(e) => setAdding(e.target.value as ReadyMadeKind | "own" | "")}
+                onChange={(e) => setAdding(e.target.value as Adding)}
                 disabled={full}
                 className={`${INPUT} py-1.5`}
               >
                 <option value="">{t("choose")}</option>
+                {hasPresentation ? null : <option value="presentation">{tKind("presentation")}</option>}
                 {addable.map((k) => (
                   <option key={k} value={k}>
                     {tKind(k)}
@@ -342,6 +361,52 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The course presentation's texts (D121), in the content language chosen
+ * on the page: a description, and the competences and key learning
+ * outcomes one per line. English shows as the placeholder in German and
+ * Greek, where a missing text shows in English to learners.
+ */
+function PresentationFields({
+  section,
+  lang,
+  onChange,
+}: {
+  section: PresentationSection;
+  lang: Locale;
+  onChange: (field: PresentationField, value: string) => void;
+}) {
+  const t = useTranslations("courseManager.compCard");
+  const ids = React.useId();
+  return (
+    <div className="mt-3 space-y-3">
+      <p className="text-sm text-[var(--muted-foreground)]">{t("presentationNote")}</p>
+      {PRESENTATION_FIELDS.map((field) => (
+        <div key={field}>
+          <label htmlFor={`${ids}-${field}`} className="block text-sm font-medium mb-1">
+            {t(`presentation.${field}`)}
+          </label>
+          {field !== "description" ? (
+            <p id={`${ids}-${field}-hint`} className="mb-1 text-xs text-[var(--muted-foreground)]">
+              {t("presentation.onePerLine")}
+            </p>
+          ) : null}
+          <Textarea
+            id={`${ids}-${field}`}
+            lang={lang}
+            rows={field === "description" ? 4 : 5}
+            value={section[field]?.[lang] ?? ""}
+            placeholder={lang !== "en" ? section[field]?.en : undefined}
+            maxLength={(field === "description" ? COMP_CARD_SECTION_LIMITS.descriptionChars : COMP_CARD_SECTION_LIMITS.listChars) * 2}
+            aria-describedby={field !== "description" ? `${ids}-${field}-hint` : undefined}
+            onChange={(e) => onChange(field, e.target.value)}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 

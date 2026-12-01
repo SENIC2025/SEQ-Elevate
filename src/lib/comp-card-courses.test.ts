@@ -31,3 +31,22 @@ describe("shownSections", () => {
     expect(shownSections(c, { quiz: true }).map((s) => s.kind)).toEqual(["quiz", "own"]);
   });
 });
+
+describe("the course presentation (D121)", () => {
+  const presentation = { id: "c-pppppppp", kind: "presentation", description: "About", competences: ["A"], outcomes: [] } as const;
+
+  it("always shows, also with nothing answered", () => {
+    const c = card([{ ...presentation, competences: ["A"], outcomes: [] }, { id: "c-aaaaaaaa", kind: "practice", items: [] }]);
+    expect(shownSections(c, { quiz: false }).map((s) => s.kind)).toEqual(["presentation"]);
+  });
+
+  it("goes to a facilitator with the learner's answers, never alone", () => {
+    const p = { ...presentation, competences: ["A"], outcomes: [] };
+    const cards = forFacilitators([
+      card([p, { id: "c-cccccccc", kind: "practice", items: [item] }]),
+      card([p, { id: "c-aaaaaaaa", kind: "reflection", items: [item] }, { id: "c-bbbbbbbb", kind: "practice", items: [] }]),
+    ]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].sections.map((s) => s.kind)).toEqual(["presentation", "practice"]);
+  });
+});

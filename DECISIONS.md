@@ -794,6 +794,14 @@ Single source of truth for decisions made, decisions still open, and the rationa
 - **Data.** The answers are part of the learner's Comp Card: in their data download (each with its course and the question as the course asks it), and erased with the card, so with the account, and with the course. The DPIA technical annex gets a Comp Card addendum before the deploy.
 - **Deploy.** Not in the pilot's first week. Before the push: an on-demand database backup and a fresh copy of the stored files; the migration rehearsed on a Neon branch of production, with the existing rows checked unchanged; the owner's explicit OK.
 - *Depends on:* the consortium translating its own sections into German and Greek where it wants them.
+
+### D121 · The course presentation on the Comp Card: a course's description, competences and key learning outcomes
+**Decided**: 1 December 2026 (a partner's request that day; the owner's go-ahead to structured fields, option A) · *Decider: SENIC principal, for the consortium (DIESIS)*. Amends D120.
+- **What it is.** A section the Comp Card panel offers once per course, "Course presentation": a description (up to 1,500 characters), the competences and the key learning outcomes (one per line; up to 1,500 characters each; a pasted bullet or number is dropped). Written in English first; German and Greek are optional, and each text missing in the learner's language shows in English, marked as English (WCAG 3.1.2). At least one of the three needs English text. It is added at the top of the list; editors move, hide or remove it like any section.
+- **Where it shows.** On the learner's Comp Card, under the course's title in "From your courses", in the panel's order (so first unless moved), whether or not the learner has answered anything; on the printed card; on a facilitator's view of a card shared under D120's wording, with the learner's answers and never alone (a course with nothing of the learner's to show isn't listed).
+- **Not learner data.** It is the course's text, which the partners copy from the course's presentation; nothing is answered or stored per learner, so the data download, the sharing question and the DPIA addendum are unchanged. Stored in the course's `CourseCompCard` row (`kind: "presentation"`); no migration. A course without one shows as before.
+- **Why fields rather than a lesson's text.** A lesson holds rich text, videos and pictures that don't fit a card or its printout; three plain fields keep every course's card alike and print cleanly.
+- **Left to the consortium:** where the course part sits on the card (above or below the journal's questions) and whether those project-wide questions stay, as several courses' reflection lessons repeat them; and a common order for each course's panel (proposed: course presentation, self-assessment, reflection, then the partner's own questions).
 ---
 
 ## 🟡 Open — must close before kickoff or Week 1

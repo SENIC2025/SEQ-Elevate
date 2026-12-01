@@ -661,12 +661,15 @@
       "heading": "Aus deinen Kursen",
       "intro": "Was jeder Kurs zu deiner Comp Card beiträgt: deine Antworten im Kurs und die eigenen Fragen des Kurses, die du hier beantwortest.",
       "kind": {
+        "presentation": "Kursvorstellung",
         "practice": "Praxisfragen",
         "scenario": "Szenarien",
         "quiz": "Schnellchecks",
         "reflection": "Reflexion",
         "rating": "Selbsteinschätzung"
       },
+      "competences": "Kompetenzen",
+      "outcomes": "Wichtigste Lernergebnisse",
       "quizScore": "{correct} von {total} richtig",
       "ratingValue": "{value} von 5",
       "includeQuiz": "Meine Ergebnisse der Schnellchecks auf die gedruckte Karte setzen",
@@ -906,6 +909,13 @@
         "reflection": "Zeigt die Antworten jeder lernenden Person auf die Reflexionsfragen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie.",
         "rating": "Zeigt die Bewertungen jeder lernenden Person in den Selbsteinschätzungen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie."
       },
+      "presentationNote": "Lernende sehen sie unter dem Kurstitel auf ihrer Comp Card und deren Ausdruck, Trainer:innen mit einer Karte, die mit ihnen geteilt wird. Übernimm die Beschreibung, die Kompetenzen und die wichtigsten Lernergebnisse aus der Vorstellung des Kurses.",
+      "presentation": {
+        "description": "Beschreibung",
+        "competences": "Kompetenzen",
+        "outcomes": "Wichtigste Lernergebnisse",
+        "onePerLine": "Eine pro Zeile."
+      },
       "hidden": "Ausgeblendet",
       "untitled": "Abschnitt ohne Titel",
       "moveUp": "Nach oben",
@@ -939,7 +949,11 @@
       "field": {
         "title": "Titel",
         "intro": "Einleitung",
-        "question": "Frage"
+        "question": "Frage",
+        "description": "Beschreibung",
+        "competences": "Kompetenzen",
+        "outcomes": "Wichtigste Lernergebnisse",
+        "presentation": "Kursvorstellung"
       },
       "errors": {
         "load": "Die Comp-Card-Abschnitte konnten nicht geladen werden.",

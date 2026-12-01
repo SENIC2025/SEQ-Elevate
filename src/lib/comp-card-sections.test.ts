@@ -6,6 +6,7 @@ import {
   answerKey,
   checkCourseCompCard,
   learnerSections,
+  listLines,
   newCardId,
   parseCardAnswers,
   parseCourseCompCard,
@@ -263,5 +264,100 @@ describe("newCardId", () => {
     const id = newCardId("c", (max) => n++ % max);
     expect(id).toMatch(/^c-[a-z0-9]{8}$/);
     expect(newCardId("q", () => 0)).toBe("q-aaaaaaaa");
+  });
+});
+
+describe("the course presentation (D121)", () => {
+  const none = new Set<string>();
+  const presentation = (extra: object = {}) => ({ id: S1, kind: "presentation", ...extra });
+
+  it("is read from storage at most once, with its texts per content language", () => {
+    const parsed = parseCourseCompCard({
+      v: 1,
+      sections: [
+        presentation({ description: { en: "About", xx: "?", de: "  " }, competences: { en: "A\nB" }, outcomes: "not text", hidden: true }),
+        { id: S2, kind: "presentation", description: { en: "Second" } },
+      ],
+    });
+    expect(parsed.sections).toEqual([{ id: S1, kind: "presentation", description: { en: "About" }, competences: { en: "A\nB" }, hidden: true }]);
+  });
+
+  it("is saved with its texts cleaned, and needs English in one of them", () => {
+    const r = checkCourseCompCard(
+      { v: 1, sections: [presentation({ competences: { en: " Think\u0000 critically\nDecide ", de: "Kritisch denken" } }), own(S2, [q(Q1)])] },
+      EMPTY_COURSE_COMP_CARD,
+      none
+    );
+    expect(r.ok && r.value.sections[0]).toEqual({ id: S1, kind: "presentation", competences: { en: "Think critically\nDecide", de: "Kritisch denken" } });
+    for (const sent of [presentation(), presentation({ description: { de: "Nur Deutsch" } })]) {
+      expect(checkCourseCompCard({ v: 1, sections: [sent] }, EMPTY_COURSE_COMP_CARD, none)).toEqual({
+        ok: false,
+        error: "english-missing",
+        section: 0,
+        field: "presentation",
+      });
+    }
+  });
+
+  it("refuses a description or list over its limit, naming it and the language", () => {
+    const long = "x".repeat(COMP_CARD_SECTION_LIMITS.descriptionChars + 1);
+    expect(checkCourseCompCard({ v: 1, sections: [presentation({ description: { en: "Ok", el: long } })] }, EMPTY_COURSE_COMP_CARD, none)).toEqual({
+      ok: false,
+      error: "too-long",
+      section: 0,
+      field: "description",
+      locale: "el",
+    });
+    const longList = "y\n".repeat(COMP_CARD_SECTION_LIMITS.listChars);
+    expect(checkCourseCompCard({ v: 1, sections: [presentation({ outcomes: { en: longList } })] }, EMPTY_COURSE_COMP_CARD, none)).toMatchObject({
+      error: "too-long",
+      field: "outcomes",
+    });
+  });
+
+  it("is at most one per course, and a stored section keeps its kind", () => {
+    const two = { v: 1, sections: [presentation({ description: { en: "A" } }), { id: S2, kind: "presentation", description: { en: "B" } }] };
+    expect(checkCourseCompCard(two, EMPTY_COURSE_COMP_CARD, none)).toEqual({ ok: false, error: "bad-input" });
+    // S2 is stored as a section of the partners' own.
+    expect(checkCourseCompCard({ v: 1, sections: [{ id: S2, kind: "presentation", description: { en: "B" } }] }, STORED, none)).toEqual({
+      ok: false,
+      error: "bad-input",
+    });
+  });
+
+  it("reaches learners as lists, each text in their language or marked as another, and not when hidden or empty", () => {
+    const content = parseCourseCompCard({
+      v: 1,
+      sections: [
+        presentation({
+          description: { en: "About this course", de: "Über diesen Kurs" },
+          competences: { en: "- Critical thinking\n\n• Decision making" },
+          outcomes: { en: "1. Spot a shortcut\n2) Ask a question" },
+        }),
+      ],
+    });
+    expect(learnerSections(content, "de")).toEqual([
+      {
+        id: S1,
+        kind: "presentation",
+        description: "Über diesen Kurs",
+        competences: ["Critical thinking", "Decision making"],
+        competencesLang: "en",
+        outcomes: ["Spot a shortcut", "Ask a question"],
+        outcomesLang: "en",
+      },
+    ]);
+    const hidden = parseCourseCompCard({ v: 1, sections: [presentation({ description: { en: "A" }, hidden: true })] });
+    expect(learnerSections(hidden, "en")).toEqual([]);
+    expect(learnerSections(parseCourseCompCard({ v: 1, sections: [presentation()] }), "en")).toEqual([]);
+  });
+
+  it("has nothing to answer", () => {
+    const content = parseCourseCompCard({ v: 1, sections: [presentation({ description: { en: "A" } })] });
+    expect(parseCardAnswers({ [answerKey(S1, Q1)]: "x" }, content, new Map())).toEqual({ ok: false, error: "gone", key: answerKey(S1, Q1) });
+  });
+
+  it("splits a list by line, dropping blank lines and pasted bullets or numbers", () => {
+    expect(listLines(" - One\n\n* Two\n10. Ten\n2020 was a year\n–  Dash ")).toEqual(["One", "Two", "Ten", "2020 was a year", "Dash"]);
   });
 });

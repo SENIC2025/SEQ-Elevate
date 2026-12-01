@@ -10,7 +10,7 @@ import { shownSections, type CourseCard, type CourseCardSection } from "@/lib/co
 import { answerKey } from "@/lib/comp-card-sections";
 import { COMP_CARD_TEXT_MAX } from "@/lib/comp-card-visibility";
 import { cn } from "@/lib/utils";
-import { ReadyMadeSection } from "./CourseSectionsView";
+import { PresentationView, ReadyMadeSection } from "./CourseSectionsView";
 
 /** An answer as the form holds it: text, a value 1–5, or none. */
 type Value = string | number | null;
@@ -45,9 +45,10 @@ export function changedAnswers(saved: Record<string, Value>, draft: Record<strin
 
 /**
  * D120: the course part of the learner's Comp Card. For every course they
- * started whose sections include a visible one: the ready-made sections
- * (what they answered in the course, read only) and the course's own
- * questions, which they answer here and save per course. A tick decides
+ * started whose sections include a visible one: the course presentation
+ * (D121), the ready-made sections (what they answered in the course, read
+ * only) and the course's own questions, which they answer here and save
+ * per course. A tick decides
  * whether quiz scores go on the printed card (D114 Q11); it isn't stored.
  * Unsaved answers are named by the save button, and leaving the page asks.
  */
@@ -175,7 +176,11 @@ function CourseBlock({
         {course.title}
       </h3>
       {sections.map((s) =>
-        s.kind === "own" ? null : <ReadyMadeSection key={s.id} section={s} courseLang={courseLang} headingLevel={4} onlyYouNote />
+        s.kind === "own" ? null : s.kind === "presentation" ? (
+          <PresentationView key={s.id} section={s} courseLang={courseLang} headingLevel={4} />
+        ) : (
+          <ReadyMadeSection key={s.id} section={s} courseLang={courseLang} headingLevel={4} onlyYouNote />
+        )
       )}
       {own.map((s) => (
         <fieldset key={s.id} className="space-y-3">

@@ -10,7 +10,11 @@
  *     (comp-card-evidence.ts), nothing stored for it;
  *   - a section of the partners' own ("own"): a title, an optional
  *     introduction and 1–10 questions, each a short answer, a longer answer
- *     or a 1–5 scale, written in English and optionally in German and Greek.
+ *     or a 1–5 scale, written in English and optionally in German and Greek;
+ *   - the course presentation ("presentation", D121), at most once: a
+ *     description, the competences and the key learning outcomes (one per
+ *     line), as the course's own presentation gives them, under the
+ *     course's title. Nothing to answer: it is the course's text.
  * Any section, and any question, can be hidden; hiding keeps every answer.
  * A section or question a learner has answered can't be removed (only
  * hidden), its id never changes section, and a question never changes type,
@@ -38,7 +42,14 @@ export const COMP_CARD_SECTION_LIMITS = {
   titleChars: 120,
   introChars: 600,
   questionChars: 300,
+  /** The course presentation's description, and each of its two lists. */
+  descriptionChars: 1500,
+  listChars: 1500,
 } as const;
+
+/** The course presentation's texts, in the order the card shows them (D121). */
+export const PRESENTATION_FIELDS = ["description", "competences", "outcomes"] as const;
+export type PresentationField = (typeof PRESENTATION_FIELDS)[number];
 
 /** The ready-made sections, in the order the editor offers them. */
 export const READY_MADE_KINDS = ["practice", "scenario", "quiz", "reflection", "rating"] as const;
@@ -74,8 +85,22 @@ export type CardSection =
       intro?: LocalizedText;
       questions: CardQuestion[];
       hidden?: true;
-    };
+    }
+  | ({ id: CardSectionId; kind: "presentation"; hidden?: true } & Partial<Record<PresentationField, LocalizedText>>);
 export type OwnSection = Extract<CardSection, { kind: "own" }>;
+export type PresentationSection = Extract<CardSection, { kind: "presentation" }>;
+
+/**
+ * A list as the course presentation holds it: one item per line, blank
+ * lines left out, and a bullet or number the editor pasted with it dropped
+ * ("- ", "• ", "1. ", "2) ").
+ */
+export function listLines(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-–•*·]|\d{1,2}[.)])\s+/, "").trim())
+    .filter(Boolean);
+}
 
 export interface CourseCompCardContent {
   v: 1;
@@ -134,6 +159,18 @@ export function parseCourseCompCard(raw: unknown): CourseCompCardContent {
       sections.push({ id: s.id, kind: s.kind, ...hidden });
       continue;
     }
+    if (s.kind === "presentation") {
+      if (kinds.has(s.kind)) continue;
+      kinds.add(s.kind);
+      ids.add(s.id);
+      const fields: Partial<Record<PresentationField, LocalizedText>> = {};
+      for (const f of PRESENTATION_FIELDS) {
+        const text = storedText(s[f]);
+        if (Object.keys(text).length) fields[f] = text;
+      }
+      sections.push({ id: s.id, kind: "presentation", ...fields, ...hidden });
+      continue;
+    }
     if (s.kind !== "own" || !Array.isArray(s.questions)) continue;
     const questions: CardQuestion[] = [];
     for (const q of s.questions) {
@@ -161,7 +198,13 @@ export type CourseCompCardRefusal =
   | { error: "bad-input" }
   | { error: "too-many-sections" }
   | { error: "too-many-questions" | "no-questions"; section: number }
-  | { error: "too-long" | "english-missing"; section: number; field: "title" | "intro" | "question"; question?: number; locale?: Locale }
+  | {
+      error: "too-long" | "english-missing";
+      section: number;
+      field: "title" | "intro" | "question" | PresentationField | "presentation";
+      question?: number;
+      locale?: Locale;
+    }
   /** Answered by learners, so it can only be hidden: what each one is, in English. */
   | { error: "answered-removed"; names: string[] }
   | { error: "type-changed"; section: number; question: number };
@@ -237,6 +280,23 @@ export function checkCourseCompCard(
       if (kinds.has(s.kind) || (before && before.kind !== s.kind)) return bad;
       kinds.add(s.kind);
       sections.push({ id: s.id, kind: s.kind, ...hidden });
+      continue;
+    }
+    if (s.kind === "presentation") {
+      if (kinds.has(s.kind) || (before && before.kind !== s.kind)) return bad;
+      kinds.add(s.kind);
+      const fields: Partial<Record<PresentationField, LocalizedText>> = {};
+      for (const f of PRESENTATION_FIELDS) {
+        const max = f === "description" ? COMP_CARD_SECTION_LIMITS.descriptionChars : COMP_CARD_SECTION_LIMITS.listChars;
+        const text = sentText(s[f], max, true);
+        if (!text.ok) return text.error === "bad-input" ? bad : { ok: false, error: "too-long", section: index, field: f, locale: text.locale };
+        if (Object.keys(text.text).length) fields[f] = text.text;
+      }
+      // English first (learners see it where their language is missing): at least one of the three.
+      if (!PRESENTATION_FIELDS.some((f) => hasText(fields[f]?.en))) {
+        return { ok: false, error: "english-missing", section: index, field: "presentation" };
+      }
+      sections.push({ id: s.id, kind: "presentation", ...fields, ...hidden });
       continue;
     }
     if (s.kind !== "own" || (before && before.kind !== "own") || !Array.isArray(s.questions)) return bad;
@@ -322,17 +382,50 @@ export type ResolvedCardSection =
       intro?: string;
       introLang?: Locale;
       questions: ResolvedQuestion[];
+    }
+  | {
+      id: CardSectionId;
+      kind: "presentation";
+      description?: string;
+      descriptionLang?: Locale;
+      competences: string[];
+      competencesLang?: Locale;
+      outcomes: string[];
+      outcomesLang?: Locale;
     };
+
+/** The course presentation in `locale`, each text falling back on its own; null when it says nothing. */
+function resolvePresentation(s: PresentationSection, locale: Locale): Extract<ResolvedCardSection, { kind: "presentation" }> | null {
+  const description = textIn(s.description, locale);
+  const competences = textIn(s.competences, locale);
+  const outcomes = textIn(s.outcomes, locale);
+  const out = {
+    id: s.id,
+    kind: "presentation" as const,
+    ...(description.text ? { description: description.text, ...(description.lang ? { descriptionLang: description.lang } : {}) } : {}),
+    competences: listLines(competences.text),
+    ...(competences.lang ? { competencesLang: competences.lang } : {}),
+    outcomes: listLines(outcomes.text),
+    ...(outcomes.lang ? { outcomesLang: outcomes.lang } : {}),
+  };
+  return out.description || out.competences.length || out.outcomes.length ? out : null;
+}
 
 /**
  * The sections a learner gets, in `locale` (the course's effective content
- * language): hidden sections and questions left out, and a section of the
- * partners' own with no visible question left out too.
+ * language): hidden sections and questions left out, a section of the
+ * partners' own with no visible question left out too, and a course
+ * presentation with no text.
  */
 export function learnerSections(content: CourseCompCardContent, locale: Locale): ResolvedCardSection[] {
   const out: ResolvedCardSection[] = [];
   for (const s of content.sections) {
     if (s.hidden) continue;
+    if (s.kind === "presentation") {
+      const resolved = resolvePresentation(s, locale);
+      if (resolved) out.push(resolved);
+      continue;
+    }
     if (s.kind !== "own") {
       out.push({ id: s.id, kind: s.kind });
       continue;
