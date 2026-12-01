@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { db, lockOrderOk, prisma, reset, row } from "./sections-test-db";
 import { partsOrderVersion, itemVersion, partVersions, textPartVersion } from "@/lib/cms/sections/versions";
 import { partsOf } from "@/lib/cms/sections/section-parts";
@@ -69,6 +69,17 @@ const items = (key = "concept") => {
 const item = (id: string) => items().find((i) => i.id === id)!;
 const order = (key = "concept") => partsOrderVersion(items(key));
 const nothing: PartBase = { data: null, draft: null };
+
+// D67's restructuring cut-off defaults to 1 December 2026, 00:00 Brussels:
+// these tests run on a clock before it, as the pilot's editors did, unless a
+// test sets a cut-off of its own (RESTRUCTURE_CLOSED_FROM).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   reset();

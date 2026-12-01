@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { NarrativeBlock } from "./types";
 
 /*
@@ -95,6 +95,17 @@ const { readingHints } = await import("@/components/role/LessonLinkManager");
 
 const EN = { title: "Asking for help", tagline: "Short and real", clusterLabel: "Communication" };
 const written = (title: string, text: string) => ({ title, blocks: [para(text)] });
+
+// D67's restructuring cut-off defaults to 1 December 2026, 00:00 Brussels:
+// these tests run on a clock before it, as the pilot's editors did, unless a
+// test sets a cut-off of its own (RESTRUCTURE_CLOSED_FROM).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   outline = null;
