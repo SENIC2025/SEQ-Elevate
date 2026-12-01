@@ -84,6 +84,7 @@ On the course page, below the references (courses you created): what this course
 - **Ready-made sections** are filled in from each learner's answers in the course: practice questions, scenarios, quick checks (learners choose whether scores go on their printed card), reflection and self-assessment. Reflection and self-assessment answers stay with the learner: facilitators never see them, because learners are told "Facilitators don't read what you write here."
 - **Your own section**: a title, an optional introduction and up to 10 questions, each a short answer, a longer answer or a scale from 1 to 5. Learners answer them on their Comp Card. Write in English first; German and Greek are optional, and learners see English where they're missing.
 - Use the arrows to reorder, the eye to hide, the bin to remove. Once a learner has answered a question, it can only be hidden, never removed, and its answer type can't change: add a new question instead.
+- **Don't ask for sensitive personal details** in your own questions: nothing about health, religion or beliefs, political views, ethnic origin, trade union membership or sex life (special-category data under the GDPR). Comp Card answers are personal data, and a learner's facilitators may read them once the learner shares the card. Ask about what the learner did, learned or plans to try.
 - At most 12 sections per course. It goes live when you save. A learner's facilitators see the course sections (never reflection or self-assessment) once the learner shares their Comp Card with them.
 
 ## Preview as learner
