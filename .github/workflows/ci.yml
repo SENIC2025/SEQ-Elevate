@@ -63,7 +63,10 @@ jobs:
 
   e2e:
     name: E2E + accessibility (Playwright + axe)
-    runs-on: ubuntu-latest
+    # Pinned to an image the installed Playwright release lists for Chromium
+    # and its OS dependencies (1.60: Ubuntu 20.04, 22.04, 24.04). Move it only
+    # together with a Playwright release that lists the newer image.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
