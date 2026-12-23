@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LearnerCourse } from "@/lib/cms/learner-course";
-import { answersOfEnrolment, courseEvidence, type EnrolmentAnswers } from "./comp-card-evidence";
+import { answersOfEnrolment, courseEvidence, courseSources, type EnrolmentAnswers } from "./comp-card-evidence";
 
 const course = {
   slug: "c",
@@ -165,5 +165,43 @@ describe("courseEvidence", () => {
       answersOfEnrolment(row({ simulationChoice: "zz", scenarioRoot: "nope", assessment: { answers: { q1: "x" }, checked: false } }))
     );
     expect(e).toEqual({ practice: [], scenario: [], quiz: [], reflection: [], rating: [] });
+  });
+});
+
+describe("courseSources (D122)", () => {
+  it("names each kind's lessons and questions, in lesson order, whoever has answered", () => {
+    expect(courseSources(course)).toEqual({
+      practice: [{ lessonId: "simulation", lesson: "Practice", questions: ["What do you do?"] }],
+      scenario: [{ lessonId: "scenario", lesson: "Scenario", questions: ["First?", "Then?"] }],
+      quiz: [
+        { lessonId: "assessment", lesson: "Quiz", questions: ["?", "?"] },
+        { lessonId: "s-abcdefgh", lesson: "My lesson", questions: ["?"] },
+      ],
+      reflection: [
+        { lessonId: "reflection", lesson: "Reflect", questions: ["P one", "P two"] },
+        { lessonId: "s-abcdefgh", lesson: "My lesson", questions: ["Own prompt"] },
+      ],
+      rating: [{ lessonId: "s-abcdefgh", lesson: "My lesson", title: "How sure?", questions: ["I can listen", "I can ask"] }],
+    });
+  });
+
+  it("leaves out an exercise with nothing to ask, and a follow-up question no choice leads to", () => {
+    const lessons = [
+      {
+        kind: "stage",
+        id: "scenario",
+        label: "Scenario",
+        stage: { key: "scenario", title: "t", scenario: { setup: "", question: "First?", followupQuestion: "Then?", choices: [{ id: "r1", text: "Ask", outcome: "", quality: "good" }] } },
+      },
+      {
+        kind: "section",
+        id: "reflection",
+        label: "Reflection",
+        section: { key: "reflection", label: "Reflection", title: "t", skipped: 0, parts: [{ id: "main", type: "reflection", prompts: [] }] },
+      },
+    ] as unknown as LearnerCourse["lessons"];
+    const sources = courseSources({ lessons });
+    expect(sources.scenario).toEqual([{ lessonId: "scenario", lesson: "Scenario", questions: ["First?"] }]);
+    expect(sources.reflection).toEqual([]);
   });
 });

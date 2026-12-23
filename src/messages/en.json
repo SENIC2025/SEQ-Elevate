@@ -897,6 +897,7 @@
     "compCard": {
       "heading": "Comp Card",
       "intro": "Choose what this course adds to its learners' Comp Cards, in this order. Saved changes show at once.",
+      "introKinds": "Ready-made sections fill themselves in from the questions in your lessons. The course presentation and your own sections hold what you write here.",
       "englishNote": "Write each text in English first. German and Greek are optional; learners see English where they're missing.",
       "loading": "Loading…",
       "retry": "Try again",
@@ -908,6 +909,16 @@
         "quiz": "Shows each learner's score in this course's quick checks. Learners choose whether it goes on their printed card.",
         "reflection": "Shows each learner's answers to this course's reflection questions. Only the learner sees it, on their card and printout: facilitators never do.",
         "rating": "Shows each learner's ratings in this course's self-assessments. Only the learner sees it, on their card and printout: facilitators never do."
+      },
+      "sources": {
+        "heading": "Filled in from these lessons:",
+        "count": "{kind, select, rating {{count, plural, one {# statement} other {# statements}}} other {{count, plural, one {# question} other {# questions}}}}",
+        "none": "Nothing to show yet: none of your lessons gives learners questions of this kind. Questions saved only as a draft don't count until you save them for learners with “Save stage”.",
+        "groupLessons": "Filled in from your lessons",
+        "groupWritten": "Written here",
+        "optionOne": "{kind} (from “{lesson}”)",
+        "optionMany": "{kind} (from {count} lessons)",
+        "optionNone": "{kind} (nothing in your lessons yet)"
       },
       "presentationNote": "Learners see it under the course's title on their Comp Card and its printout, and facilitators see it with a card shared with them. Copy the description, the competences and the key learning outcomes from the course's presentation.",
       "presentation": {

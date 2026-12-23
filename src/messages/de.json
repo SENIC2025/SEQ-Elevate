@@ -897,6 +897,7 @@
     "compCard": {
       "heading": "Comp Card",
       "intro": "Lege fest, was dieser Kurs zu den Comp Cards seiner Lernenden beiträgt, in dieser Reihenfolge. Gespeicherte Änderungen gelten sofort.",
+      "introKinds": "Vorgefertigte Abschnitte füllen sich aus den Fragen in deinen Lektionen. Die Kursvorstellung und deine eigenen Abschnitte enthalten, was du hier schreibst.",
       "englishNote": "Schreibe jeden Text zuerst auf Englisch. Deutsch und Griechisch sind freiwillig; wo sie fehlen, sehen Lernende den englischen Text.",
       "loading": "Wird geladen …",
       "retry": "Noch einmal versuchen",
@@ -908,6 +909,16 @@
         "quiz": "Zeigt die Ergebnisse jeder lernenden Person in den Schnellchecks dieses Kurses. Die Lernenden entscheiden, ob sie auf ihre gedruckte Karte kommen.",
         "reflection": "Zeigt die Antworten jeder lernenden Person auf die Reflexionsfragen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie.",
         "rating": "Zeigt die Bewertungen jeder lernenden Person in den Selbsteinschätzungen dieses Kurses. Nur die lernende Person sieht das, auf ihrer Karte und ihrem Ausdruck: Trainer:innen nie."
+      },
+      "sources": {
+        "heading": "Gefüllt aus diesen Lektionen:",
+        "count": "{kind, select, rating {{count, plural, one {# Aussage} other {# Aussagen}}} other {{count, plural, one {# Frage} other {# Fragen}}}}",
+        "none": "Noch nichts zu zeigen: Keine deiner Lektionen gibt Lernenden Fragen dieser Art. Fragen, die nur als Entwurf gespeichert sind, zählen erst, wenn du sie mit „Lektion speichern“ oder „Inhalt speichern“ für Lernende speicherst.",
+        "groupLessons": "Gefüllt aus deinen Lektionen",
+        "groupWritten": "Hier geschrieben",
+        "optionOne": "{kind} (aus „{lesson}“)",
+        "optionMany": "{kind} (aus {count} Lektionen)",
+        "optionNone": "{kind} (noch nichts in deinen Lektionen)"
       },
       "presentationNote": "Lernende sehen sie unter dem Kurstitel auf ihrer Comp Card und deren Ausdruck, Trainer:innen mit einer Karte, die mit ihnen geteilt wird. Übernimm die Beschreibung, die Kompetenzen und die wichtigsten Lernergebnisse aus der Vorstellung des Kurses.",
       "presentation": {

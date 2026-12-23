@@ -6,7 +6,8 @@
  * statement with its value), in the order of the course's lessons and of
  * their content. Only what the learner answered is listed; a quick check
  * counts once it is checked, scored as the facilitators' view scores it
- * (scoreAssessment).
+ * (scoreAssessment). And, for the course's editors, which exercises each
+ * section draws from (D122, courseSources): the same walk, without answers.
  *
  * Pure: the caller loads the course as its learners get it
  * (getLearnerCourse) and the enrolment row.
@@ -15,7 +16,7 @@
 import { readAssessment, scoreAssessment } from "@/lib/assessment-progress";
 import type { AssessmentQuestion, CourseStage, Locale } from "@/lib/cms/types";
 import type { PartKey, ResolvedPart } from "@/lib/cms/sections/contract";
-import type { LearnerCourse } from "@/lib/cms/learner-course";
+import type { LearnerCourse, LearnerLesson } from "@/lib/cms/learner-course";
 import { LEGACY_PROMPT_IDS, type StoredAnswer } from "@/lib/learner-progress/contract";
 import { readResponses } from "@/lib/learner-progress/parse";
 import type { ReadyMadeKind } from "./comp-card-sections";
@@ -146,56 +147,125 @@ function ratingLines(statements: readonly { id: string; text: string }[], answer
   });
 }
 
+/** One exercise of a course as its learners get it: the lesson it is in, and the key its answers are stored under. */
+type CourseExercise = { lesson: LearnerLesson; key: PartKey; title?: string } & (
+  | { kind: "practice"; simulation: Simulation }
+  | { kind: "scenario"; scenario: Scenario }
+  | { kind: "quiz"; questions: readonly AssessmentQuestion[] }
+  | { kind: "reflection"; prompts: readonly { id: string; label: string }[] }
+  | { kind: "rating"; statements: readonly { id: string; text: string }[] }
+);
+
+/**
+ * Every exercise a ready-made section can draw from, in the order of the
+ * course's lessons and of their content. The one walk through a course:
+ * what learners answered (courseEvidence) and what editors are told a
+ * section draws from (courseSources) can't differ.
+ */
+function exercisesOf(course: Pick<LearnerCourse, "lessons">): CourseExercise[] {
+  const out: CourseExercise[] = [];
+  for (const lesson of course.lessons) {
+    if (lesson.kind === "stage") {
+      const { simulation, scenario, assessment, reflection } = lesson.stage;
+      if (simulation) out.push({ lesson, key: "simulation/main", kind: "practice", simulation });
+      if (scenario) out.push({ lesson, key: "scenario/main", kind: "scenario", scenario });
+      if (assessment) out.push({ lesson, key: "assessment/main", kind: "quiz", questions: assessment.questions });
+      if (reflection) {
+        const prompts = reflection.prompts.map((p, i) => ({ id: LEGACY_PROMPT_IDS[i] ?? `p${i + 1}`, label: p.label }));
+        out.push({ lesson, key: "reflection/main", kind: "reflection", prompts });
+      }
+      continue;
+    }
+    for (const part of lesson.section.parts as ResolvedPart[]) {
+      const at = { lesson, key: `${lesson.id}/${part.id}` as PartKey, ...("title" in part && part.title ? { title: part.title } : {}) };
+      switch (part.type) {
+        case "practice":
+          out.push({ ...at, kind: "practice", simulation: part.simulation as Simulation });
+          break;
+        case "scenario":
+          out.push({ ...at, kind: "scenario", scenario: part.scenario });
+          break;
+        case "quiz":
+          out.push({ ...at, kind: "quiz", questions: part.assessment.questions });
+          break;
+        case "reflection":
+          out.push({ ...at, kind: "reflection", prompts: part.prompts });
+          break;
+        case "rating":
+          out.push({ ...at, kind: "rating", statements: part.statements });
+          break;
+        default:
+          break;
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * The ready-made sections' content for one course and one learner. Every
  * kind is worked out; the caller shows the kinds the course chose.
  */
 export function courseEvidence(course: LearnerCourse, answers: Partial<Record<PartKey, StoredAnswer>>): CourseEvidence {
   const out: CourseEvidence = { practice: [], scenario: [], quiz: [], reflection: [], rating: [] };
-  for (const lesson of course.lessons) {
-    const where = { lesson: lesson.label, ...(lesson.lang ? { lessonLang: lesson.lang } : {}) };
-    const push = (kind: Exclude<ReadyMadeKind, "quiz">, lines: EvidenceLine[], title?: string) => {
-      if (lines.length) out[kind].push({ ...where, ...(title ? { title } : {}), lines });
-    };
-    const pushQuiz = (score: { correct: number; total: number } | null, title?: string) => {
-      if (score) out.quiz.push({ ...where, ...(title ? { title } : {}), ...score });
-    };
-
-    if (lesson.kind === "stage") {
-      const stage = lesson.stage;
-      if (stage.simulation) push("practice", practiceLines(stage.simulation, answers["simulation/main"]));
-      if (stage.scenario) push("scenario", scenarioLines(stage.scenario, answers["scenario/main"]));
-      if (stage.assessment) pushQuiz(quizScore(stage.assessment.questions, answers["assessment/main"]));
-      if (stage.reflection) {
-        const prompts = stage.reflection.prompts.map((p, i) => ({ id: LEGACY_PROMPT_IDS[i] ?? `p${i + 1}`, label: p.label }));
-        push("reflection", reflectionLines(prompts, answers["reflection/main"]));
-      }
+  for (const x of exercisesOf(course)) {
+    const { lesson, title } = x;
+    const answer = answers[x.key];
+    const where = { lesson: lesson.label, ...(lesson.lang ? { lessonLang: lesson.lang } : {}), ...(title ? { title } : {}) };
+    if (x.kind === "quiz") {
+      const score = quizScore(x.questions, answer);
+      if (score) out.quiz.push({ ...where, ...score });
       continue;
     }
+    const lines =
+      x.kind === "practice"
+        ? practiceLines(x.simulation, answer)
+        : x.kind === "scenario"
+          ? scenarioLines(x.scenario, answer)
+          : x.kind === "reflection"
+            ? reflectionLines(x.prompts, answer)
+            : ratingLines(x.statements, answer);
+    if (lines.length) out[x.kind].push({ ...where, lines });
+  }
+  return out;
+}
 
-    for (const part of lesson.section.parts as ResolvedPart[]) {
-      const answer = answers[`${lesson.id}/${part.id}` as PartKey];
-      const title = "title" in part && part.title ? part.title : undefined;
-      switch (part.type) {
-        case "practice":
-          push("practice", practiceLines(part.simulation as Simulation, answer), title);
-          break;
-        case "scenario":
-          push("scenario", scenarioLines(part.scenario, answer), title);
-          break;
-        case "quiz":
-          pushQuiz(quizScore(part.assessment.questions, answer), title);
-          break;
-        case "reflection":
-          push("reflection", reflectionLines(part.prompts, answer), title);
-          break;
-        case "rating":
-          push("rating", ratingLines(part.statements, answer), title);
-          break;
-        default:
-          break;
-      }
-    }
+/** One exercise a ready-made section draws from (D122): its lesson, its own title, and what it asks. */
+export interface SourceExercise {
+  lessonId: string;
+  lesson: string;
+  title?: string;
+  questions: string[];
+}
+
+export type CourseSources = Record<ReadyMadeKind, SourceExercise[]>;
+
+function questionsOf(x: CourseExercise): string[] {
+  switch (x.kind) {
+    case "practice":
+      return [x.simulation.prompt];
+    case "scenario":
+      return [x.scenario.question, ...(x.scenario.choices.some((c) => c.followups?.length) ? [x.scenario.followupQuestion] : [])];
+    case "quiz":
+      return x.questions.map((q) => q.question);
+    case "reflection":
+      return x.prompts.map((p) => p.label);
+    case "rating":
+      return x.statements.map((s) => s.text);
+  }
+}
+
+/**
+ * What each ready-made section draws from in one course, for its editors
+ * (D122): the exercises learners get, with their questions. An exercise
+ * that is only a draft, hidden or empty isn't in it, as it isn't on a card.
+ */
+export function courseSources(course: Pick<LearnerCourse, "lessons">): CourseSources {
+  const out: CourseSources = { practice: [], scenario: [], quiz: [], reflection: [], rating: [] };
+  for (const x of exercisesOf(course)) {
+    const questions = questionsOf(x).filter((q) => typeof q === "string" && q.trim());
+    if (!questions.length) continue;
+    out[x.kind].push({ lessonId: x.lesson.id, lesson: x.lesson.label, ...(x.title ? { title: x.title } : {}), questions });
   }
   return out;
 }

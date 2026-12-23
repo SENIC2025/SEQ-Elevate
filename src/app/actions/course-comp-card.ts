@@ -29,8 +29,12 @@ import { getCurrentUser, getProjectMemberships } from "@/lib/auth-helpers";
 import { canEditContent } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { COURSE_DEFS } from "@/data/course";
+import { getCourse } from "@/lib/cms";
+import { isContentLocale } from "@/lib/cms/course-admin-types";
+import { getLearnerCourse } from "@/lib/cms/learner-course";
 import { PROJECT, SLUG, isVersion, lockCourse } from "@/lib/cms/sections/store.server";
 import { ChangedElsewhere, fingerprint } from "@/lib/cms/stored-json";
+import { courseSources, type CourseSources } from "@/lib/comp-card-evidence";
 import {
   answerKey,
   checkCourseCompCard,
@@ -165,4 +169,19 @@ export async function loadCourseCompCardForEditor(slug: string): Promise<CourseC
   if (!course || course.meta === null) return null;
   const content = parseCourseCompCard(course.compCardSections?.content);
   return { content, base: baseOf(content), answered: await answeredOf(prisma, course.id) };
+}
+
+/**
+ * D122: the lessons and questions each ready-made section of a created
+ * course draws from, as its learners get them, in a content language: the
+ * panel names them, so editors see their own questions rather than a kind
+ * of section. Null for anyone who can't edit content, and for a course
+ * that is built in, unknown, or not a course slug at all.
+ */
+export async function loadCompCardSources(slug: string, lang: string): Promise<CourseSources | null> {
+  const editor = await requireEditor();
+  if (!editor) return null;
+  if (typeof slug !== "string" || !SLUG.test(slug) || isBundled(slug) || !isContentLocale(lang)) return null;
+  const base = await getCourse(PROJECT, slug, lang);
+  return base ? courseSources(await getLearnerCourse(PROJECT, slug, lang, base)) : null;
 }

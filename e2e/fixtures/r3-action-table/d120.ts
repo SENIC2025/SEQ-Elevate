@@ -65,6 +65,22 @@ export const rows: Row[] = [
   },
   {
     kind: "call",
+    file: SECTIONS,
+    name: "loadCompCardSources",
+    page: coursePage,
+    args: (c) => [c.world.course.slug, "en"],
+    refuse: NOT_EDITORS,
+    outcome: () => answers(null),
+    tables: ["Course", "AuditLog"],
+    control: {
+      as: "EA",
+      answer: (r) => typeof r === "object" && r !== null && Array.isArray((r as { reflection?: unknown }).reflection),
+      what: "the lessons and questions each ready-made section draws from",
+    },
+    why: "the questions a course's Comp Card sections draw from, which a course not yet published has too, are read for editing by its editors only (D122)",
+  },
+  {
+    kind: "call",
     file: LEARNER,
     name: "saveCourseCardAnswers",
     page: "/en/learner/comp-card",

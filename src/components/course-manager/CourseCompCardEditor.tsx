@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  loadCompCardSources,
   loadCourseCompCardForEditor,
   saveCourseCompCard,
   type SaveCourseCompCardResult,
@@ -28,6 +29,7 @@ import {
   type QuestionType,
   type ReadyMadeKind,
 } from "@/lib/comp-card-sections";
+import type { CourseSources } from "@/lib/comp-card-evidence";
 import { sameStoredJson } from "@/lib/cms/stored-json";
 import type { Locale } from "@/lib/cms/types";
 import { useDirty } from "./dirty-registry";
@@ -65,8 +67,24 @@ type Status = "idle" | "saving" | "saved" | "error";
  * The whole list is saved at once and is live when saved. A section or
  * question learners have answered can only be hidden. Keyed by language
  * (a switch discards unsaved edits, as for the references).
+ *
+ * D122: each ready-made section names the lessons and questions it draws
+ * from, before it is added and after, as learners get them; read again
+ * whenever the page's outline is (`outline`, a new object after each save).
  */
-export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Locale }) {
+export function CourseCompCardEditor({
+  slug,
+  lang,
+  outline,
+  lessonLabel,
+}: {
+  slug: string;
+  lang: Locale;
+  /** The page's outline: a new one means a lesson may have changed. */
+  outline?: unknown;
+  /** A lesson's name as the page's lesson list has it, with its number. */
+  lessonLabel: (id: string) => string;
+}) {
   const t = useTranslations("courseManager.compCard");
   const tKind = useTranslations("compCard.courses.kind");
   const tLanguage = useTranslations("courseManager.languageName");
@@ -103,6 +121,20 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   React.useEffect(() => {
     void fetchStored();
   }, [fetchStored]);
+  // Null until read, or when it can't be: the panel then works without it.
+  const [sources, setSources] = React.useState<CourseSources | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    loadCompCardSources(slug, lang).then(
+      (found) => {
+        if (!cancelled) setSources(found);
+      },
+      () => {}
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, lang, outline]);
   const load = () => {
     setLoadFailed(false);
     void fetchStored();
@@ -144,6 +176,7 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   const present = new Set(sections.map((s) => s.kind));
   const addable = READY_MADE_KINDS.filter((k) => !present.has(k));
   const full = sections.length >= COMP_CARD_SECTION_LIMITS.sections;
+  const isAddingReadyMade = adding !== "" && isReadyMadeKind(adding) && sources !== null;
 
   const add = () => {
     if (!adding || full) return;
@@ -214,6 +247,17 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
   const sectionName = (s: CardSection) =>
     s.kind === "own" ? s.title[lang] || s.title.en || t("untitled") : tKind(s.kind);
   const hasPresentation = present.has("presentation");
+  /** A ready-made kind in the list, with the lesson it would be filled in from. */
+  const optionLabel = (kind: ReadyMadeKind) => {
+    const name = tKind(kind);
+    if (!sources) return name;
+    const lessons = [...new Set(sources[kind].map((x) => x.lessonId))];
+    return lessons.length === 0
+      ? t("sources.optionNone", { kind: name })
+      : lessons.length === 1
+        ? t("sources.optionOne", { kind: name, lesson: lessonLabel(lessons[0]) })
+        : t("sources.optionMany", { kind: name, count: lessons.length });
+  };
 
   return (
     <section aria-labelledby={`${ids}-h`} className="mt-6 rounded-xl border border-[var(--border)] p-4 sm:p-5">
@@ -226,6 +270,7 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
         </Badge>
       </div>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t("intro")}</p>
+      <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t("introKinds")}</p>
       {lang !== "en" ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t("englishNote")}</p> : null}
 
       {loadFailed ? (
@@ -271,6 +316,9 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
                     </div>
                   </div>
                   {isReadyMadeKind(s.kind) ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{t(`readyMadeNote.${s.kind}`)}</p> : null}
+                  {isReadyMadeKind(s.kind) && sources ? (
+                    <SectionSources kind={s.kind} sources={sources} lang={lang} lessonLabel={lessonLabel} />
+                  ) : null}
                   {s.kind === "presentation" ? (
                     <PresentationFields section={s} lang={lang} onChange={(field, v) => editPresentation(s.id, field, v)} />
                   ) : null}
@@ -303,16 +351,23 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
                 value={adding}
                 onChange={(e) => setAdding(e.target.value as Adding)}
                 disabled={full}
+                aria-describedby={isAddingReadyMade ? `${ids}-add-from` : undefined}
                 className={`${INPUT} py-1.5`}
               >
                 <option value="">{t("choose")}</option>
-                {hasPresentation ? null : <option value="presentation">{tKind("presentation")}</option>}
-                {addable.map((k) => (
-                  <option key={k} value={k}>
-                    {tKind(k)}
-                  </option>
-                ))}
-                <option value="own">{t("addOwn")}</option>
+                {addable.length ? (
+                  <optgroup label={t("sources.groupLessons")}>
+                    {addable.map((k) => (
+                      <option key={k} value={k}>
+                        {optionLabel(k)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                <optgroup label={t("sources.groupWritten")}>
+                  {hasPresentation ? null : <option value="presentation">{tKind("presentation")}</option>}
+                  <option value="own">{t("addOwn")}</option>
+                </optgroup>
               </select>
             </div>
             <Button type="button" size="sm" variant="outline" onClick={add} aria-disabled={!adding || full || undefined}>
@@ -321,6 +376,12 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
             </Button>
             {full ? <p className="text-sm text-[var(--muted-foreground)]">{t("full", { max: COMP_CARD_SECTION_LIMITS.sections })}</p> : null}
           </div>
+          {/* What the section chosen above would show, before it is added. */}
+          {isAddingReadyMade ? (
+            <div id={`${ids}-add-from`}>
+              <SectionSources kind={adding} sources={sources} lang={lang} lessonLabel={lessonLabel} />
+            </div>
+          ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={() => void save()} aria-disabled={!dirty || status === "saving" || undefined}>
@@ -361,6 +422,52 @@ export function CourseCompCardEditor({ slug, lang }: { slug: string; lang: Local
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Where a ready-made section's content comes from (D122): each lesson with
+ * an exercise of its kind that learners get, and the exercise's questions,
+ * or that there is none yet and why a draft doesn't count.
+ */
+function SectionSources({
+  kind,
+  sources,
+  lang,
+  lessonLabel,
+}: {
+  kind: ReadyMadeKind;
+  sources: CourseSources;
+  lang: Locale;
+  lessonLabel: (id: string) => string;
+}) {
+  const t = useTranslations("courseManager.compCard.sources");
+  const found = sources[kind];
+  if (!found.length) return <p className="mt-2 text-sm font-medium">{t("none")}</p>;
+  return (
+    <div className="mt-2">
+      <p className="text-sm font-medium">{t("heading")}</p>
+      <ul className="mt-1 space-y-1">
+        {found.map((x, i) => (
+          <li key={i}>
+            <details className="text-sm">
+              <summary className="min-h-6 cursor-pointer">
+                <span lang={lang}>
+                  {lessonLabel(x.lessonId)}
+                  {x.title ? `: ${x.title}` : ""}
+                </span>{" "}
+                <span className="text-[var(--muted-foreground)]">({t("count", { kind, count: x.questions.length })})</span>
+              </summary>
+              <ul lang={lang} className="ml-5 mt-1 list-disc space-y-0.5 text-[var(--muted-foreground)]">
+                {x.questions.map((q, n) => (
+                  <li key={n}>{q}</li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

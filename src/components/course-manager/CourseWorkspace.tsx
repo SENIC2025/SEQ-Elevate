@@ -311,7 +311,9 @@ function Workspace({
 
           {/* D120: what the course adds to its learners' Comp Cards; a
               built-in course has none. Keyed by language, like the copy. */}
-          {outline.kind === "cms" ? <CourseCompCardEditor key={`card-${lang}`} slug={outline.slug} lang={lang} /> : null}
+          {outline.kind === "cms" ? (
+            <CourseCompCardEditor key={`card-${lang}`} slug={outline.slug} lang={lang} outline={outline} lessonLabel={lessonLabel} />
+          ) : null}
 
           <ol className="mt-6 space-y-4">
             {state.lessons.map((lesson) => (
