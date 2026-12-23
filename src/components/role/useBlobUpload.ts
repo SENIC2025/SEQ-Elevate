@@ -29,6 +29,12 @@ export async function fetchStorageStatus(): Promise<StorageStatus | null> {
   }
 }
 
+/** One upload's storage status, for others on the same form to use. */
+export interface SharedStorage {
+  storage: StorageStatus | null | undefined;
+  setStorage: (status: StorageStatus | null) => void;
+}
+
 export type UploadState =
   | { phase: "idle" }
   /** The file failed the size/type check; nothing was sent. */
@@ -43,15 +49,20 @@ export type UploadState =
  * into a message that names the actual cause (asking the status endpoint when
  * the SDK can't say). `storage` is undefined until the first status check
  * returns, and null if it couldn't be fetched; `problem` is what currently
- * stops this account uploading, if anything.
+ * stops this account uploading, if anything. Given another upload's status
+ * (`shared`), it uses that one and asks for none of its own.
  */
-export function useBlobUpload(rules: UploadRules) {
-  const [storage, setStorage] = React.useState<
+export function useBlobUpload(rules: UploadRules, shared?: SharedStorage) {
+  const [ownStorage, setOwnStorage] = React.useState<
     StorageStatus | null | undefined
   >(undefined);
+  const storage = shared ? shared.storage : ownStorage;
+  const setStorage = shared ? shared.setStorage : setOwnStorage;
+  const sharing = shared !== undefined;
   const [state, setState] = React.useState<UploadState>({ phase: "idle" });
 
   React.useEffect(() => {
+    if (sharing) return;
     let cancelled = false;
     void fetchStorageStatus().then((s) => {
       if (!cancelled) setStorage(s);
@@ -59,19 +70,19 @@ export function useBlobUpload(rules: UploadRules) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sharing, setStorage]);
 
   // While something blocks uploads, look again whenever the author comes
   // back to this tab — e.g. after signing in or connecting storage elsewhere.
   const problem = accessProblem(storage);
   React.useEffect(() => {
-    if (!problem) return;
+    if (!problem || sharing) return;
     const recheck = () => {
       void fetchStorageStatus().then(setStorage);
     };
     window.addEventListener("focus", recheck);
     return () => window.removeEventListener("focus", recheck);
-  }, [problem]);
+  }, [problem, sharing, setStorage]);
 
   // Leaving the page would cancel the upload — ask first.
   const uploading = state.phase === "uploading";
@@ -138,8 +149,8 @@ export function useBlobUpload(rules: UploadRules) {
         return null;
       }
     },
-    [rules]
+    [rules, setStorage]
   );
 
-  return { storage, problem, state, start };
+  return { storage, setStorage, problem, state, start };
 }

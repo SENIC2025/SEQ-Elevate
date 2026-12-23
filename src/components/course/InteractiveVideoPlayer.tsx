@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useContentLang } from "./CourseText";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,14 @@ import type {
   VideoContent,
   VideoCue,
   VideoCaptionTrack,
+  Locale,
 } from "@/lib/cms/types";
 import {
   dueCue,
   sortCues,
   formatTimecode,
   parseYouTubeId,
+  startingTracks,
   youTubeWatchUrl,
 } from "@/lib/video";
 import {
@@ -96,15 +98,22 @@ export function youTubePlayerOptions(videoId: string, events: Record<string, (ev
 }
 export function InteractiveVideoPlayer({
   video,
+  subtitlesIn,
   onCueAnswered,
 }: {
   video: VideoContent;
+  /** The language the subtitles start in, when it isn't the page's (the editor's preview). */
+  subtitlesIn?: Locale;
   /** Fired when a cue is answered — for optional persistence. */
   onCueAnswered?: (cueId: string, correct: boolean) => void;
 }) {
   const t = useTranslations("video");
   const lang = useContentLang();
   const cues = React.useMemo(() => sortCues(video.cues ?? []), [video.cues]);
+  // Subtitles start in the reader's language (D122): the page's, as their
+  // documents are (D108), then the course's when that is another.
+  const page = useLocale();
+  const captions = startingTracks(video.captions ?? [], [subtitlesIn ?? page, lang]);
 
   const [answered, setAnswered] = React.useState<string[]>([]);
   const [activeCue, setActiveCue] = React.useState<VideoCue | null>(null);
@@ -250,9 +259,12 @@ export function InteractiveVideoPlayer({
           </GatePlaceholder>
         ) : (
           <NativeEngine
+            // Browsers choose the starting track once: a new video element
+            // when that is another language (only in the editor's preview).
+            key={captions.find((c) => c.default)?.lang ?? "none"}
             src={video.src}
             poster={video.poster}
-            captions={video.captions}
+            captions={captions}
             onTime={handleTime}
             onDuration={setDuration}
             pauseRef={pauseRef}

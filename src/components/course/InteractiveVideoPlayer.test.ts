@@ -250,3 +250,27 @@ describe("a video's text in a course shown in English under another language", (
     expect(html).not.toContain("lang=");
   });
 });
+
+describe("subtitles (D122)", () => {
+  const video: VideoContent = {
+    provider: "file",
+    src: "/demo/sample-lesson.webm",
+    captions: ["en", "de", "el"].map((lang, i) => ({ src: `/demo/${lang}.vtt`, label: lang, lang, ...(i === 0 ? { default: true } : {}) })),
+  };
+  const starting = (html: string) => [...html.matchAll(/<track[^>]*>/g)].filter(([t]) => /\sdefault=/.test(t)).map(([t]) => /srcLang="(\w+)"/i.exec(t)?.[1]);
+
+  it("start in the language of the page, with every language offered", () => {
+    for (const locale of ["en", "de", "el"] as const) {
+      const html = renderIn(createElement(InteractiveVideoPlayer, { video }), locale);
+      expect(starting(html), locale).toEqual([locale]);
+      expect(html.match(/<track/g), locale).toHaveLength(3);
+    }
+  });
+
+  it("start in the course's language when there are none in the page's, and in the editor's preview in the one being edited", () => {
+    const two = { ...video, captions: video.captions!.filter((c) => c.lang !== "de") };
+    const inCourse = createElement(ContentLangContext.Provider, { value: "el" }, createElement(InteractiveVideoPlayer, { video: two }));
+    expect(starting(renderIn(inCourse, "de"))).toEqual(["el"]);
+    expect(starting(renderIn(createElement(InteractiveVideoPlayer, { video, subtitlesIn: "el" }), "en"))).toEqual(["el"]);
+  });
+});

@@ -14,10 +14,9 @@ import {
   getLessonMedia,
   saveLessonVideo,
 } from "@/app/actions/lesson";
-import { CONTENT_LOCALES, isContentLocale } from "@/lib/cms/course-admin-types";
+import { CONTENT_LOCALES } from "@/lib/cms/course-admin-types";
 import type { Locale, VideoContent, VideoCue } from "@/lib/cms/types";
 import {
-  CAPTION_UPLOAD,
   VIDEO_UPLOAD,
   acceptAttribute,
   checkFile,
@@ -25,8 +24,6 @@ import {
 } from "@/lib/uploads";
 import {
   hostProblemMessage,
-  isStorableMediaUrl,
-  mediaUrlMessage,
   previewMediaIsOurs,
 } from "@/lib/media-url";
 import { lessonListRefusal, saveFailureMessage } from "@/lib/author-feedback";
@@ -35,6 +32,14 @@ import {
   useBlobUpload,
 } from "@/components/role/useBlobUpload";
 import { StorageNotice, UploadStatus } from "@/components/role/UploadFeedback";
+import {
+  EDITOR_NAMES,
+  SubtitleTrackRow,
+  localSubtitles,
+  subtitlesFrom,
+  subtitlesToStore,
+  type SubtitleTracks,
+} from "@/components/role/SubtitleTracks";
 import {
   Upload,
   Link2,
@@ -59,7 +64,11 @@ import {
  * uploads — or if it can't — the preview plays from an in-browser object URL,
  * labelled "Not saved yet", and it can't be saved to a lesson until the file
  * is stored: a blob: URL would be a broken video for every learner. A picked
- * .vtt caption file goes the same way (the server refuses blob: URLs too).
+ * .vtt subtitle file goes the same way (the server refuses blob: URLs too).
+ *
+ * D122: an uploaded video holds one subtitle file per content language
+ * (SubtitleTracks.tsx). A YouTube video's subtitles are YouTube's own: the
+ * server stores none for it, so the form says where they go instead.
  *
  * The course page gives the lesson (`courseSlug`, `stageKey`): the form
  * starts from the video stored there, which can be saved or removed.
@@ -99,35 +108,24 @@ interface EditableCue {
 const inputCls =
   "w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm";
 
-const LANGUAGE_NAMES: Record<Locale, string> = {
-  en: "English",
-  de: "Deutsch",
-  el: "Ελληνικά",
-};
-
 /** The form's content fields — what a save stores. */
 interface VideoFields {
   provider: "file" | "youtube";
   src: string;
   title: string;
   caption: string;
-  captionSrc: string;
-  captionLabel: string;
-  captionLang: Locale;
+  subtitles: SubtitleTracks;
   cues: EditableCue[];
 }
 
 /** A stored video as form fields; an empty form when there's none. */
 function fieldsFrom(video: VideoContent | null, lang: Locale): VideoFields {
-  const track = video?.captions?.[0];
   return {
     provider: video?.provider ?? "file",
     src: video?.src ?? "",
     title: video?.title ?? "",
     caption: video?.caption ?? "",
-    captionSrc: track?.src ?? "",
-    captionLabel: track?.label ?? LANGUAGE_NAMES[lang],
-    captionLang: track && isContentLocale(track.lang) ? track.lang : lang,
+    subtitles: subtitlesFrom(video, lang),
     // The stored ids stay: learners' answers are recorded against them.
     cues: (video?.cues ?? []).map((c) => ({
       key: c.id,
@@ -159,9 +157,7 @@ function snapshotOf(f: VideoFields): string {
     f.src,
     f.title,
     f.caption,
-    f.captionSrc,
-    f.captionLabel,
-    f.captionLang,
+    CONTENT_LOCALES.map((code) => f.subtitles[code].src),
     f.cues,
   ]);
 }
@@ -191,7 +187,7 @@ export interface VideoBlockAuthorProps {
   initialVideo?: VideoContent | null;
   /** The platform supplies a video here that a saved one replaces. */
   builtInVideo?: boolean;
-  /** The language being edited: the default for a new caption track. */
+  /** The language being edited: the preview's subtitles start in it. */
   locale?: Locale;
   /** Inside a lesson on the course page: lighter frame. */
   embedded?: boolean;
@@ -292,18 +288,10 @@ function VideoEditor({
   const [caption, setCaption] = React.useState(seed.caption);
   const titleId = React.useId();
   const captionId = React.useId();
-  const [captionSrc, setCaptionSrc] = React.useState(seed.captionSrc);
-  const [captionLabel, setCaptionLabel] = React.useState(seed.captionLabel);
-  const [captionLang, setCaptionLang] = React.useState<Locale>(
-    seed.captionLang
-  );
-  const captionLangId = React.useId();
-  // captionFromUpload: captionSrc is a picked file (local, then stored), not a
-  // pasted link. captionPicked: the upload's outcome is still worth showing.
-  const [captionFromUpload, setCaptionFromUpload] = React.useState(false);
-  const [captionPicked, setCaptionPicked] = React.useState(false);
-  const captionUpload = useBlobUpload(CAPTION_UPLOAD);
-  const captionNoticeId = React.useId();
+  const [subtitles, setSubtitles] = React.useState(seed.subtitles);
+  // Counts removals of the video: the rows start afresh after one.
+  const [emptied, setEmptied] = React.useState(0);
+  const subtitlesId = React.useId();
   const [cues, setCues] = React.useState<EditableCue[]>(seed.cues);
 
   // Unsaved edits: the form differs from what was last loaded or saved.
@@ -312,9 +300,7 @@ function VideoEditor({
     src,
     title,
     caption,
-    captionSrc,
-    captionLabel,
-    captionLang,
+    subtitles,
     cues,
   });
   const [cleanSnapshot, setCleanSnapshot] = React.useState(snapshot);
@@ -323,66 +309,12 @@ function VideoEditor({
   const objectUrl = React.useRef<string | null>(null);
   const urlInputRef = React.useRef<HTMLInputElement>(null);
   const urlInputId = React.useId();
-  const captionObjUrl = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     return () => {
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-      if (captionObjUrl.current) URL.revokeObjectURL(captionObjUrl.current);
     };
   }, []);
-
-  const captionPickerDisabled =
-    captionUpload.problem !== null ||
-    captionUpload.state.phase === "uploading";
-
-  // A .vtt is stored like the video: the preview uses the local copy while it
-  // uploads, but only the stored URL can be saved to a lesson.
-  function onCaptionFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = ""; // so picking the same file again still fires
-    if (!f) return;
-    setCaptionPicked(true);
-    if (checkFile(f, CAPTION_UPLOAD).ok) {
-      if (captionObjUrl.current) URL.revokeObjectURL(captionObjUrl.current);
-      const url = URL.createObjectURL(f);
-      captionObjUrl.current = url;
-      setCaptionSrc(url);
-      setCaptionFromUpload(true);
-      setSaveState("idle");
-    }
-    void sendCaption(f);
-  }
-
-  async function sendCaption(f: File) {
-    const local = captionObjUrl.current;
-    const stored = await captionUpload.start(f);
-    if (stored) {
-      setCaptionSrc((current) => (current === local ? stored.url : current));
-    }
-  }
-
-  function onCaptionUrl(value: string) {
-    setCaptionSrc(value.trim());
-    setCaptionFromUpload(false);
-    setCaptionPicked(false);
-  }
-
-  const captionMessage = !captionPicked
-    ? null
-    : captionUpload.state.phase === "stored"
-      ? {
-          tone: "success" as const,
-          text: "Uploaded — the caption file is stored.",
-        }
-      : captionUpload.state.phase === "failed" ||
-          captionUpload.state.phase === "rejected"
-        ? { tone: "error" as const, text: captionUpload.state.message }
-        : null;
-  const failedCaption =
-    captionPicked && captionUpload.state.phase === "failed"
-      ? captionUpload.state
-      : null;
 
   // Uploading needs a signed-in editor and connected storage; until the
   // status says otherwise the picker stays usable (the route still checks).
@@ -464,16 +396,7 @@ function VideoEditor({
         src,
         title: title || undefined,
         caption: caption || undefined,
-        captions: captionSrc
-          ? [
-              {
-                src: captionSrc,
-                label: captionLabel || "Captions",
-                lang: captionLang,
-                default: true,
-              },
-            ]
-          : undefined,
+        captions: provider === "file" ? subtitlesToStore(subtitles) : undefined,
         cues: previewCues,
       }
     : null;
@@ -490,18 +413,19 @@ function VideoEditor({
     !previewMediaIsOurs(src, window.location.origin);
 
   // A preview playing from this browser (blob:) isn't a video learners can
-  // load, and neither are captions that haven't been stored yet.
+  // load, and neither are subtitles that haven't been stored yet.
   const localOnly = src.startsWith("blob:");
-  const captionLocalOnly = captionSrc.startsWith("blob:");
-  const saveBlocked = localOnly || captionLocalOnly;
+  const localTracks = provider === "file" ? localSubtitles(subtitles) : [];
+  const saveBlocked = localOnly || localTracks.length > 0;
+  const localNames = localTracks.map((code) => EDITOR_NAMES[code]).join(" and ");
   const saveHint = !draft
     ? null
-    : localOnly && captionLocalOnly
-      ? "Finish uploading the video and its captions (or paste links) before saving them to a lesson."
+    : localOnly && localTracks.length
+      ? "Finish uploading the video and its subtitles (or paste links) before saving them to a lesson."
       : localOnly
         ? "Finish uploading the video (or paste a link) before saving it to a lesson."
-        : captionLocalOnly
-          ? "Finish uploading the captions (or paste a link to a .vtt file) before saving the video to a lesson."
+        : localTracks.length
+          ? `Finish uploading the ${localNames} subtitles (or paste a link to a .vtt file) before saving the video to a lesson.`
           : null;
 
   async function handleSaveToLesson() {
@@ -556,11 +480,8 @@ function VideoEditor({
         setFromUpload(false);
         setTitle(empty.title);
         setCaption(empty.caption);
-        setCaptionSrc(empty.captionSrc);
-        setCaptionLabel(empty.captionLabel);
-        setCaptionLang(empty.captionLang);
-        setCaptionFromUpload(false);
-        setCaptionPicked(false);
+        setSubtitles(empty.subtitles);
+        setEmptied((n) => n + 1);
         setCues(empty.cues);
         setCleanSnapshot(snapshotOf(empty));
         setStored(null);
@@ -573,16 +494,6 @@ function VideoEditor({
       setSaveError(saveFailureMessage({ kind: "thrown", error }));
     }
     setSaveState("error");
-  }
-
-  // The caption label follows the language unless the author wrote their own.
-  function onCaptionLang(next: Locale) {
-    setCaptionLabel((label) =>
-      !label.trim() || label === LANGUAGE_NAMES[captionLang]
-        ? LANGUAGE_NAMES[next]
-        : label
-    );
-    setCaptionLang(next);
   }
 
   // "Saved" / "Removed" hold only until the next edit.
@@ -815,129 +726,52 @@ function VideoEditor({
           </div>
         </div>
 
-        {/* Captions (WCAG 2.2 SC 1.2.2 — required for prerecorded video) */}
-        <div className="mt-4">
-          <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
-            Captions (WebVTT) — required for accessibility
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              className={`inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[var(--ring)] ${
-                captionPickerDisabled
-                  ? "cursor-not-allowed opacity-60"
-                  : "cursor-pointer hover:bg-[var(--surface-muted)]"
-              }`}
-            >
-              <Upload className="h-4 w-4" />
-              Upload .vtt
-              <input
-                type="file"
-                accept={acceptAttribute(CAPTION_UPLOAD)}
-                onChange={onCaptionFile}
-                disabled={captionPickerDisabled}
-                aria-describedby={
-                  captionUpload.problem ? captionNoticeId : undefined
-                }
-                className="sr-only"
-              />
-            </label>
-            <span className="text-xs text-[var(--muted-foreground)]">or</span>
-            <input
-              type="url"
-              value={captionFromUpload ? "" : captionSrc}
-              onChange={(e) => onCaptionUrl(e.target.value)}
-              placeholder="https://….vtt"
-              aria-label="Caption file URL"
-              className={`${inputCls} flex-1 min-w-[180px]`}
-            />
-            <input
-              value={captionLabel}
-              lang={captionLang}
-              onChange={(e) => setCaptionLabel(e.target.value)}
-              placeholder="Label"
-              aria-label="Caption language label"
-              className="w-28 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-            />
-            <label htmlFor={captionLangId} className="sr-only">
-              Caption language
-            </label>
-            <select
-              id={captionLangId}
-              value={captionLang}
-              onChange={(e) => onCaptionLang(e.target.value as Locale)}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm"
-            >
-              {CONTENT_LOCALES.map((code) => (
-                <option key={code} value={code} lang={code}>
-                  {LANGUAGE_NAMES[code]}
-                </option>
-              ))}
-            </select>
-          </div>
-          {captionUpload.problem ? (
-            <StorageNotice
-              storage={captionUpload.storage}
-              id={captionNoticeId}
-              whenMissing={
-                <p>Meanwhile, you can paste a link to a .vtt file instead.</p>
-              }
-            />
+        {/* Subtitles (WCAG 2.2 SC 1.2.2: captions are required for
+            prerecorded video), one file per language (D122). The rows stay
+            mounted while a YouTube link is in the form: an upload that is
+            running goes on, and the files are there if the link goes. */}
+        <div className="mt-4" role="group" aria-labelledby={subtitlesId}>
+          <p id={subtitlesId} className="text-xs font-medium text-[var(--muted-foreground)]">
+            Subtitles (WebVTT, one file per language)
+          </p>
+          {provider === "youtube" ? (
+            <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+              A YouTube video&apos;s subtitles come from YouTube. Add them, in each language, to the video on YouTube
+              itself.
+            </p>
           ) : null}
-          <UploadStatus
-            label="Caption upload progress"
-            state={captionUpload.state}
-            message={captionMessage}
-            onRetry={
-              failedCaption && !captionUpload.problem
-                ? () => void sendCaption(failedCaption.file)
-                : undefined
-            }
-          />
-          {captionLocalOnly ? (
-            <p className="mt-1.5 text-xs text-[var(--muted-foreground)] flex items-start gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 text-[var(--warning)] flex-shrink-0 mt-0.5" />
-              {captionUpload.state.phase === "uploading" ? (
-                <span>Captions not saved yet — still uploading.</span>
-              ) : (
-                <span>
-                  Captions not saved yet — they&apos;re only on your computer.
-                  Upload the file again, paste a link to a .vtt file, or{" "}
-                  <button
-                    type="button"
-                    onClick={() => onCaptionUrl("")}
-                    className="font-medium text-[var(--accent)] underline underline-offset-2"
-                  >
-                    remove them
-                  </button>
-                  .
-                </span>
-              )}
+          <div hidden={provider === "youtube"}>
+            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+              Learners start with the subtitles in their own language and can switch in the player.
             </p>
-          ) : isStorableMediaUrl(captionSrc) ? (
-            <p className="mt-1.5 text-xs text-[var(--success)] flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Captions attached.
-              {/* An uploaded file's link isn't in the URL box to clear. */}
-              <button
-                type="button"
-                onClick={() => onCaptionUrl("")}
-                aria-label="Remove captions"
-                className="font-medium text-[var(--accent)] underline underline-offset-2"
-              >
-                Remove
-              </button>
-            </p>
-          ) : captionSrc ? (
-            <p className="mt-1.5 text-xs text-[var(--muted-foreground)] flex items-start gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 text-[var(--warning)] flex-shrink-0 mt-0.5" />
-              {mediaUrlMessage("caption", "not-web")}
-            </p>
-          ) : (
-            <p className="mt-1.5 text-xs text-[var(--muted-foreground)] flex items-start gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 text-[var(--warning)] flex-shrink-0 mt-0.5" />
-              No captions yet — add a .vtt so the video meets WCAG 2.2 AA.
-            </p>
-          )}
+            {upload.problem ? (
+              <StorageNotice
+                storage={upload.storage}
+                id={`${subtitlesId}-notice`}
+                whenMissing={<p>Meanwhile, you can paste a link to a .vtt file instead.</p>}
+              />
+            ) : null}
+            <ul className="mt-2 space-y-2">
+              {CONTENT_LOCALES.map((code) => (
+                <SubtitleTrackRow
+                  key={`${code}-${emptied}`}
+                  lang={code}
+                  track={subtitles[code]}
+                  storage={upload}
+                  describedBy={upload.problem ? `${subtitlesId}-notice` : undefined}
+                  onChange={(change) => {
+                    setSubtitles((all) => ({ ...all, [code]: change(all[code]) }));
+                  }}
+                />
+              ))}
+            </ul>
+            {CONTENT_LOCALES.every((code) => !subtitles[code].src) ? (
+              <p className="mt-1.5 text-xs text-[var(--muted-foreground)] flex items-start gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5 text-[var(--warning)] flex-shrink-0 mt-0.5" />
+                Add at least the subtitles in the language spoken in the video, so that it meets WCAG 2.2 AA.
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {/* Cue editor */}
@@ -1001,7 +835,10 @@ function VideoEditor({
           ) : null}
           {draft ? (
             <div lang={pageLang}>
-              <InteractiveVideoPlayer video={otherHost ? { ...draft, external: true } : draft} />
+              <InteractiveVideoPlayer
+                video={otherHost ? { ...draft, external: true } : draft}
+                subtitlesIn={locale}
+              />
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-muted)] px-4 py-10 text-center text-sm text-[var(--muted-foreground)]">

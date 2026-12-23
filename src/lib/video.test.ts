@@ -5,6 +5,7 @@ import {
   formatTimecode,
   parseYouTubeId,
   detectProvider,
+  startingTracks,
   youTubeWatchUrl,
 } from "./video";
 import type { VideoCue } from "@/lib/cms/types";
@@ -112,5 +113,30 @@ describe("detectProvider", () => {
     expect(detectProvider("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")).toBe("youtube");
     expect(detectProvider("https://cdn.example.com/lesson.mp4")).toBe("file");
     expect(detectProvider("/demo/sample-lesson.webm")).toBe("file");
+  });
+});
+
+describe("startingTracks (D122)", () => {
+  const track = (lang: string, isDefault = false) => ({ src: `/${lang}.vtt`, label: lang, lang, ...(isDefault ? { default: true } : {}) });
+  const all = [track("en", true), track("de"), track("el")];
+  const starts = (tracks: ReturnType<typeof startingTracks>) => tracks.filter((t) => t.default).map((t) => t.lang);
+
+  it("starts the reader's language, and keeps the others in order", () => {
+    const tracks = startingTracks(all, ["de", undefined]);
+    expect(starts(tracks)).toEqual(["de"]);
+    expect(tracks.map((t) => t.lang)).toEqual(["en", "de", "el"]);
+  });
+
+  it("then the course's language, then the stored default, then the first", () => {
+    expect(starts(startingTracks([track("en", true), track("el")], ["de", "el"]))).toEqual(["el"]);
+    expect(starts(startingTracks([track("en"), track("el", true)], ["de", undefined]))).toEqual(["el"]);
+    expect(starts(startingTracks([track("en"), track("el")], ["de", undefined]))).toEqual(["en"]);
+  });
+
+  it("starts exactly one when several are stored as default, and leaves the stored tracks alone", () => {
+    const stored = [track("en", true), track("de", true)];
+    expect(starts(startingTracks(stored, ["de"]))).toEqual(["de"]);
+    expect(stored.every((t) => "default" in t)).toBe(true);
+    expect(startingTracks([], ["de"])).toEqual([]);
   });
 });

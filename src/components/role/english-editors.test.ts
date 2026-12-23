@@ -144,10 +144,9 @@ describe("the English editors mark their English, and what is written in them it
     );
     expect(langOf(all, "Interactive video")).toBe("en");
     expect(langOf(all, "In-video questions")).toBe("en");
-    // The language names, each in its own language.
-    expect(langOf(all, "Deutsch")).toBe("de");
-    expect(langOf(all, "Ελληνικά")).toBe("el");
-    expect(notEnglish(all).filter((p) => !["Deutsch", "Ελληνικά"].includes(p.text))).toEqual([
+    // One row per subtitle language, named in English as the form is (D122).
+    for (const name of ["English", "German", "Greek"]) expect(langOf(all, name), name).toBe("en");
+    expect(notEnglish(all)).toEqual([
       { text: "Vorschau des Videos", lang: "de", field: false },
     ]);
     const fields = Object.fromEntries(all.filter((p) => p.field).map((p) => [p.text, p.lang]));
@@ -158,8 +157,6 @@ describe("the English editors mark their English, and what is written in them it
       Ja: "de",
       Nein: "de",
       "Weil es so ist.": "de",
-      // The caption track's name, in the captions' language.
-      "Ελληνικά": "el",
     });
   });
 

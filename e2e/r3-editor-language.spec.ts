@@ -82,7 +82,9 @@ describe("the English editors of Manage courses and Create courses are marked En
     const block = lesson.locator('[role="button"][data-block-field]').first();
     expect(await langOf(block.locator("[id$='-text']")), "a block's text").toBe("el");
     expect(await langOf(lesson.getByLabel("Title", { exact: true })), "the video's title").toBe("de");
-    expect(await langOf(lesson.locator('option[value="de"]').first()), "a language's name").toBe("de");
+    // One subtitle row per language (D122), named in English as the form is.
+    const subtitles = lesson.getByRole("group", { name: "Subtitles (WebVTT, one file per language)" });
+    expect(await langOf(subtitles.getByText("German", { exact: true })), "a subtitle language's name").toBe("en");
 
     // A block opened in the text editor: its text Greek, the toolbar English.
     await block.click();

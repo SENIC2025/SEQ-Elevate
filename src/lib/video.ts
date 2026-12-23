@@ -3,7 +3,7 @@
  * cue logic is unit-testable in isolation.
  */
 
-import type { VideoCue } from "@/lib/cms/types";
+import type { VideoCaptionTrack, VideoCue } from "@/lib/cms/types";
 
 /**
  * The question that should be showing right now, or null. Returns the
@@ -28,6 +28,23 @@ export function dueCue(
 /** Cues sorted by time, for stable rendering of markers. */
 export function sortCues(cues: VideoCue[]): VideoCue[] {
   return [...cues].sort((a, b) => a.atSeconds - b.atSeconds);
+}
+
+/**
+ * A video's subtitle tracks with exactly one that starts on (D122): the
+ * first of `languages` (the reader's, then the course's) with a track,
+ * else the one stored as default, else the first. The others stay in the
+ * player's own menu.
+ */
+export function startingTracks(
+  tracks: readonly VideoCaptionTrack[],
+  languages: readonly (string | undefined)[]
+): VideoCaptionTrack[] {
+  const theirs = languages
+    .map((lang) => tracks.findIndex((track) => track.lang === lang))
+    .find((i) => i >= 0);
+  const start = theirs ?? Math.max(0, tracks.findIndex((track) => track.default));
+  return tracks.map(({ src, label, lang }, i) => ({ src, label, lang, ...(i === start ? { default: true } : {}) }));
 }
 
 /** mm:ss timecode. */
