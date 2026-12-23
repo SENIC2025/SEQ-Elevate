@@ -802,6 +802,16 @@ Single source of truth for decisions made, decisions still open, and the rationa
 - **Not learner data.** It is the course's text, which the partners copy from the course's presentation; nothing is answered or stored per learner, so the data download, the sharing question and the DPIA addendum are unchanged. Stored in the course's `CourseCompCard` row (`kind: "presentation"`); no migration. A course without one shows as before.
 - **Why fields rather than a lesson's text.** A lesson holds rich text, videos and pictures that don't fit a card or its printout; three plain fields keep every course's card alike and print cleanly.
 - **Left to the consortium:** where the course part sits on the card (above or below the journal's questions) and whether those project-wide questions stay, as several courses' reflection lessons repeat them; and a common order for each course's panel (proposed: course presentation, self-assessment, reflection, then the partner's own questions).
+
+### D122 · The Comp Card panel names the lessons its sections draw from; a video's subtitles in each language
+**Decided**: 23 December 2026 (a partner's questions of 17 December; the owner's go-ahead to both) · *Decider: SENIC principal, for the consortium (DIESIS)*. Amends D120.
+- **The panel's sources.** A ready-made section shows every exercise of its kind that learners get in the course, and partners looked for their own exercises by name. The panel now says where each section comes from: in the list, before it is added ("Self-assessment (from “7. Reflection”)", "from 3 lessons", "nothing in your lessons yet"), and under each section, the lesson, the exercise's title and its questions. The list has two groups: filled in from the lessons, and written in the panel.
+- **What learners get, not what is stored.** The sources come from the course as its learners get it (`getLearnerCourse`), by the same walk that fills a learner's card (`comp-card-evidence.ts`), so the two can't differ: a draft, a hidden lesson or an empty exercise isn't listed, and the panel says that a draft doesn't count. They are read again whenever the page reads the course again.
+- **Not decided: choosing exercises one by one.** A section still shows every exercise of its kind. If a partner needs only some, that is a new choice for the consortium.
+- **Subtitles.** An uploaded video holds one WebVTT file per content language; before, the editor kept one file. The player starts the language of the learner's pages, then the course's, then the file stored as default, then the first, and offers the others in its own menu. As for documents (D108), a language's subtitles don't wait for the course to be switched on in it (D90): they help a learner follow a course still in English.
+- **YouTube.** The platform stores no subtitles for a YouTube video (they are YouTube's, behind its gate, D91); the editor now says so instead of taking a file the save would drop.
+- **Unchanged:** a video's title, caption and questions are one text for every language. No migration: subtitles are stored in the lesson's `video`, sources aren't stored.
+
 ---
 
 ## 🟡 Open — must close before kickoff or Week 1

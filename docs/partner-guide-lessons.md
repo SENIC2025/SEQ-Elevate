@@ -82,6 +82,7 @@ On the course page, below the title and subtitle (courses you created). One entr
 On the course page, below the references (courses you created): what this course adds to its learners' Comp Cards, in order. Nothing is added until you save something here.
 
 - **Ready-made sections** are filled in from each learner's answers in the course: practice questions, scenarios, quick checks (learners choose whether scores go on their printed card), reflection and self-assessment. Reflection and self-assessment answers stay with the learner: facilitators never see them, because learners are told "Facilitators don't read what you write here."
+- **Which of your questions a ready-made section shows:** all of that kind that learners get in this course. The list and each section name the lesson and the exercise they come from, for example "Self-assessment (from “7. Reflection”)"; open the lesson's name to read the questions. If it says there is nothing in your lessons yet, the questions are still a draft: open the lesson and choose **Save stage**. To change a question, change it in its lesson.
 - **Your own section**: a title, an optional introduction and up to 10 questions, each a short answer, a longer answer or a scale from 1 to 5. Learners answer them on their Comp Card. Write in English first; German and Greek are optional, and learners see English where they're missing.
 - **Course presentation**: the course's description, its competences and its key learning outcomes (one per line), copied from your course presentation. It is added at the top and shows under the course's title on the learner's Comp Card and printout, whether or not they have answered anything yet. Write in English first; German and Greek are optional. Facilitators see it with the learner's answers when the card is shared with them.
 - Use the arrows to reorder, the eye to hide, the bin to remove. Once a learner has answered a question, it can only be hidden, never removed, and its answer type can't change: add a new question instead.
@@ -94,6 +95,16 @@ On the course page, below the references (courses you created): what this course
 
 - **Edit this lesson** takes you back to the lesson you are looking at.
 - Nothing you do in a preview is saved: no progress, no statistics, no badge.
+
+## Video subtitles
+
+An uploaded video holds one subtitle file per language: under **Subtitles** in the lesson's video, upload a .vtt file for English, German and Greek (or as many as you have), then **Save video**. It is the same video in every language of the course; there is no need to upload it again.
+
+- Learners start with the subtitles in the language they use the platform in, and can switch or turn them off in the player. Where their language has none, they start with the course's language, else with the first there is.
+- Add at least the subtitles in the language spoken in the video: they are what makes it accessible to people who can't hear it.
+- The files are live as soon as you save the video, like the video itself, also in a language not switched on for the course yet.
+- A **YouTube** video's subtitles come from YouTube: add them, in each language, to the video on YouTube itself.
+- The video's title, its line of text and the questions in it are one text for every language.
 
 ## Publishing
 
