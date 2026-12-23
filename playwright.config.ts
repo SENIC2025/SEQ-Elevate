@@ -59,6 +59,8 @@ const LAST_SPEC = /r3-(data|integration)-last\.spec\.ts$/;
 // against one database within the same hour don't reach it (the cap itself
 // is unit-tested; signin-email.spec.ts tests the per-client limit, at its
 // default).
+// The specs run before D67's cut-off whatever the day: its default, 1
+// December 2026, has passed. The cut-off server sets its own.
 const SERVER_ENV = {
   ...process.env,
   DEMO_LOGIN_ENABLED: "true",
@@ -68,6 +70,7 @@ const SERVER_ENV = {
   R3_PARTNER_ACCESS: "on",
   STATS_FROM: "2020-01-01T00:00:00Z",
   SIGNIN_EMAILS_PER_HOUR: "10000",
+  RESTRUCTURE_CLOSED_FROM: "2099-01-01T00:00:00Z",
 };
 // The switches server: neither of the two settings above (blank reads as
 // unset; Playwright puts this shell's environment under a server's), the
@@ -78,6 +81,7 @@ const SWITCHES_ENV = {
   R3_PARTNER_ACCESS: "",
   STATS_FROM: "",
   R3_PROFILE_GATE: "off",
+  RESTRUCTURE_CLOSED_FROM: "",
   DEMO_LOGIN_ENABLED: "",
   DEMO_ACCESS_CODE: "",
 };
