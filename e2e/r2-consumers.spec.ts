@@ -375,7 +375,7 @@ describe("Release 2: dashboards and reports follow the course's lessons", () => 
       .soft(
         page.getByText(
           "Learners now on one of their course's own lessons, outside the seven steps. Figures for each of those lessons come later."
-        )
+        ).filter({ visible: true })
       )
       .toBeVisible();
 

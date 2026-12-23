@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext, type BrowserContext, type Page, t
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createPerson, removePeople, runId, signIn } from "./fixtures/people";
+import { startRelay } from "./fixtures/holding-relay";
 import { callAction } from "./fixtures/server-action";
 
 /**
@@ -53,6 +54,8 @@ const ORIGIN = `http://localhost:${process.env.E2E_PORT ?? "3000"}`;
 const SEVEN = ["context", "concept", "behaviour", "simulation", "scenario", "reflection", "assessment"];
 
 const emails: string[] = [];
+/** Where the browser opens the course: the relay that holds a save on its way (PB-E1, PB-E2). */
+let relay: Awaited<ReturnType<typeof startRelay>>;
 async function learner(tag: string, profile: "complete" | "none" = "complete") {
   const email = `e2e-r3-pb-${tag}-${RUN}@example.com`;
   emails.push(email);
@@ -70,37 +73,6 @@ const reflectionOf = async (userId: string) =>
   ((await enrolment(userId))?.reflection as Record<string, string> | null) ?? null;
 const badges = (userId: string) => prisma.userBadge.count({ where: { userId, badge: { slug: BADGE } } });
 
-/**
- * Holds the first server action whose body holds `marker`, as on a slow
- * connection, until released: the server gets it and writes it, and the
- * page gets nothing until finish() — then a dropped connection.
- */
-async function holdAction(page: Page, marker: string) {
-  let release!: () => void;
-  let finish!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
-  const finished = new Promise<void>((resolve) => (finish = resolve));
-  const state: { request: Request | null; serverStatus: number | null } = { request: null, serverStatus: null };
-  await page.route("**/*", async (route) => {
-    const request = route.request();
-    if (
-      !state.request &&
-      request.method() === "POST" &&
-      (await request.headerValue("next-action")) &&
-      (request.postData() ?? "").includes(marker)
-    ) {
-      state.request = request;
-      await held;
-      state.serverStatus = (await route.fetch()).status();
-      await finished;
-      await route.abort("failed").catch(() => undefined);
-      return;
-    }
-    await route.continue().catch(() => undefined);
-  });
-  return { state, release, finish };
-}
-
 const cont = (page: Page) => page.getByRole("button", { name: /^continue$/i });
 const box = (page: Page, n = 0) => page.getByRole("main").getByRole("textbox").nth(n);
 const loadOf = (r: { request(): Request }) =>
@@ -108,7 +80,7 @@ const loadOf = (r: { request(): Request }) =>
 async function openCourse(context: BrowserContext) {
   const page = await context.newPage();
   const loaded = page.waitForResponse(loadOf);
-  await page.goto(`/en/learner/course/${SLUG}`);
+  await page.goto(`${relay.origin}/en/learner/course/${SLUG}`);
   await loaded;
   await page.waitForTimeout(300);
   return page;
@@ -172,7 +144,12 @@ function postBeacon(
 const reflectionPatch = (p1: string) => ({ v: 2, answers: { "reflection/main": { type: "reflection", text: { p1 } } } });
 
 describe("Release 3: a course save that outlives the tab (D37)", () => {
+  test.beforeAll(async () => {
+    relay = await startRelay(Number(process.env.E2E_PORT ?? "3000"));
+  });
+
   test.afterAll(async () => {
+    await relay.close();
     await removePeople(prisma, emails);
     await prisma.$disconnect();
   });
@@ -186,13 +163,13 @@ describe("Release 3: a course save that outlives the tab (D37)", () => {
     const before = `before pb1 ${RUN}`;
     const changed = `changed pb1 ${RUN}`;
     const page = await atReflection(context, before);
-    const held = await holdAction(page, changed);
+    const held = relay.hold(changed);
     await box(page).fill(changed);
-    await expect.poll(() => held.state.request !== null, { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => held.sent(), { timeout: 15_000 }).toBe(true);
     await box(page).fill(before);
     await page.waitForTimeout(2000); // past the save pause: the change back's save waits behind the change's
     held.release();
-    await expect.poll(() => held.state.serverStatus, { timeout: 15_000, message: "the server wrote the change" }).toBe(200);
+    await expect.poll(() => held.serverStatus(), { timeout: 15_000, message: "the server wrote the change" }).toBe(200);
     expect((await reflectionOf(userId))?.p1).toBe(changed);
     await page.close({ runBeforeUnload: true });
     held.finish();
@@ -214,13 +191,13 @@ describe("Release 3: a course save that outlives the tab (D37)", () => {
     const first = `first pb2 ${RUN}`;
     const second = `second pb2 ${RUN}`;
     const page = await atReflection(context, before);
-    const held = await holdAction(page, first);
+    const held = relay.hold(first);
     await box(page).fill(first);
-    await expect.poll(() => held.state.request !== null, { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => held.sent(), { timeout: 15_000 }).toBe(true);
     await box(page, 1).fill(second);
     await page.waitForTimeout(200);
     held.release();
-    await expect.poll(() => held.state.serverStatus, { timeout: 15_000 }).toBe(200);
+    await expect.poll(() => held.serverStatus(), { timeout: 15_000 }).toBe(200);
     await page.close({ runBeforeUnload: true });
     held.finish();
     await expect
