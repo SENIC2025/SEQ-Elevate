@@ -24,7 +24,9 @@ import { narrative, ownLessonId, partId, removeLearners, removeR2Course, runId, 
  *       where the course isn't switched on in it yet, and the others are
  *       offered; English pages start in English;
  *   S5  two languages' files are uploaded at once: each row stands on its
- *       own, the save waits for the slower one, and both are stored.
+ *       own, the save waits for the slower one, and both are stored;
+ *   S6  at 320 px the page doesn't scroll sideways in any language, with
+ *       the typeface or a wider one in its place.
  *
  * Requires a real database: gated on E2E_DB=1.
  */
@@ -199,6 +201,20 @@ describe("D122: where a Comp Card section comes from, and subtitles per language
     await panel.getByRole("button", { name: "Save Comp Card sections" }).click();
     await expect(panel.getByText("Saved. Learners see it now.")).toBeVisible();
   });
+
+  for (const locale of ["en", "de", "el"] as const) {
+    test(`S6 (${locale}): on a phone, the course page and its panel fit, also in a wide typeface`, async ({ page, context }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await signIn(context, people.editor.sessionToken);
+      await page.goto(`/${locale}/content/courses/${SLUG}?lesson=${OWN}`);
+      // S1 saved two ready-made sections: wait until both are shown.
+      await expect(page.getByRole("region", { name: "Comp Card", exact: true }).locator("details")).toHaveCount(2, { timeout: 20_000 });
+      // Browsers without the site's font fall back to wider ones.
+      await page.addStyleTag({ content: `* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }` });
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways, "no sideways scroll").toBeLessThanOrEqual(0);
+    });
+  }
 
   test("S2: a question saved in a lesson reaches the open panel", async ({ page, context }) => {
     await signIn(context, people.editor.sessionToken);

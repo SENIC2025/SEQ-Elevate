@@ -384,7 +384,14 @@ export function CourseCompCardEditor({
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" onClick={() => void save()} aria-disabled={!dirty || status === "saving" || undefined}>
+            {/* Its words wrap on a phone: in Greek they are wider than one. */}
+            <Button
+              type="button"
+              size="sm"
+              className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left"
+              onClick={() => void save()}
+              aria-disabled={!dirty || status === "saving" || undefined}
+            >
               <Save className="h-4 w-4" aria-hidden />
               {status === "saving" ? t("saving") : t("save")}
             </Button>
